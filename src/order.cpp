@@ -7,14 +7,15 @@
 
 #include "order.h"
 #include <cassert>
+#include <iomanip> //for std::setw() and std::setfill() for printing the prices
 
 namespace CSEN79_StockBook_team7
 {
 
-Order::Order(id_type init_id, double init_price, size_type init_shares, std::string init_user)
+Order::Order(id_type init_id, long long init_price, size_type init_shares, std::string init_user)
 {
-    //Precondition: price must be a positive double (price = 0.00 for market orders), shares must be a positive integer, user name not empty
-    assert((init_price >= 0.00) && (init_shares > 0) && (!init_user.empty()));
+    //Precondition: price must be a positive double stored as long long (price = 0.00 for market orders), shares must be a positive integer, user name not empty
+    assert((init_price >= 0) && (init_shares > 0) && (!init_user.empty()));
     
     id = init_id;
     price = init_price;
@@ -35,7 +36,7 @@ Order::id_type Order::get_id() const
     return id;
 }
 
-double Order::get_price() const
+long long Order::get_price() const
 {
     return price;
 }
@@ -87,8 +88,11 @@ bool Order::isFilled() const
 
 std::ostream& operator<<(std::ostream& os, const Order& order)
 {
-    // TODO: Format order details for logs/debugging (e.g., name [ID=1 @ $100 x 50]).
-    os << order.user << " [ID=" << order.id << " @ $" << order.price << " x " << order.shares << "]";
+    long long dollars = order.price / 100;
+    long long cents = order.price % 100;
+    
+    // TODO: Format order details for logs/debugging (e.g., name [ID=1 @ $100.00 x 50]).
+    os << order.user << " [ID=" << order.id << " @ $" << dollars << "." << std::setw(2) << std::setfill('0') << cents << " x " << order.shares << "]";
     return os;
 }
 
