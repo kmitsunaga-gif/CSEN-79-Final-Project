@@ -13,7 +13,7 @@
 #include <iostream>
 #include <string>
 
-namespace CSEN79_StockBook
+namespace CSEN79_StockBook_team7
 {
 
 //each Order object represents a single limit/market order(with its id, price, and share quantity)
