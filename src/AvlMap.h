@@ -9,7 +9,7 @@
 #include "kit/counters.h"
 
 
-namespace final_project_map {
+namespace CSEN79_StockBook_team7 {
     template <class Key, class Value>
     class binary_tree_node
     {
@@ -71,23 +71,58 @@ namespace final_project_map {
     class AvlMap {
         using Node = binary_tree_node<Key, Value>;
         public:
+            //======================= NESTED CLASS: ITERATOR =======================
+            class iterator {
+                public:
+                    iterator() : node(nullptr), owner(nullptr) {}
+                    iterator(Node* n, const AvlMap* m) : node(n), owner(m) {}
+                    std::pair<Key, Value>& operator*() const { return node->data(); }
+                    std::pair<Key, Value>* operator->() const { return &node->data(); }
+                    iterator& operator++() { node = owner->successorOf(node->getKey()); return *this; }     //prefix increment
+                    iterator operator++(int) { iterator old(*this); ++(*this); return old; }    //postfix increment
+                    bool operator==(const iterator& o) const { return node == o.node; }
+                    bool operator!=(const iterator& o) const { return node != o.node; }
+                private:
+                    Node* node;
+                    const AvlMap* owner;
+                    friend class AvlMap;
+            };
+
+            //======================= AVL MAP CONSTRUCTOR & DESTRUCTOR =======================
             AvlMap() {
                 root = nullptr;
+                count = 0;
             }
             ~AvlMap() {
                 mapClear(root);
             }
 
-            //DOUBLE CHECK THIS
-            AvlMap(const AvlMap&) = delete;              // copy constructor: AvlMap b = a;
-            AvlMap& operator=(const AvlMap&) = delete;   // assignment: b = a;
-            
-            // //ADD COPY CONSTRUCTOR AND ASSIGNMENT OPERATOR LATER, IF NEEDED
+            //======================= ITERATOR FUNCTIONS =======================
+            using const_iterator = iterator;   // simplest: one iterator type for both
+            iterator begin() const { return iterator(leftmost(), this); }
+            iterator end() const { return iterator(nullptr, this); }
+            iterator find(const Key& key) const { return iterator(findNode(key), this); }
 
-            // // void insert(const Key& key, order* userOrder);    //userOrder = the order placed/filled/cancelled to add to the history
-            // Value& operator [](const Key& key);
-            // Value* at(const Key& key);
-            // bool find(const Key& key);
+
+            //======================= AVL MAP MEMBER FUNCTIONS =======================
+            std::pair<iterator, bool> insert(const std::pair<Key, Value>& p) {
+                bool created = false;
+                Node* n = find_or_create(p.first, &created);
+                if(created) n->getValue() = p.second;
+                return std::make_pair(iterator(n, this), created);
+            }
+
+            void erase(iterator it) {
+                Key k = it.node->getKey();   // copy first: the node is deleted
+                erase(k);
+            }
+
+            std::size_t size() const { return count; }
+            bool empty() const { return count == 0; }
+
+            //DOUBLE CHECK THIS
+            AvlMap(const AvlMap&) = delete;              // copy constructor: AvlMap b = a is DISABLED (to prevent issues with deleting nodes twice)
+            AvlMap& operator=(const AvlMap&) = delete;   // assignment: b = a is DISABLED (to prevent issues with deleting nodes twice)
 
             const kit::Counters& stats() const { return stats_; }
             void reset_stats() { stats_.reset(); }
@@ -117,25 +152,28 @@ namespace final_project_map {
             bool erase(const Key& key) {
                 bool erased = false;
                 root = eraseNode(root, key, erased);
+                if(erased) 
+                    --count;
                 return erased;
             }
 
-            bool find(const Key& key) {
-                 Node* cursor = root;
-                while(cursor != nullptr) {
-                    KIT_COUNT(stats_, visits);
-                    if(less(cursor->getKey(), key)) {      //cursor->getKey() < key
-                        cursor = cursor->right();
-                    }
-                    else if(less(key, cursor->getKey())) {     //cursor->getKey() > key
-                        cursor = cursor->left();
-                    }
-                    else {
-                        return true;
-                    }
-                }
-                return false;
-            }
+            //OLD find() FUNCTION -- FROM BEFORE I ADDED ITERATORS
+            // bool find(const Key& key) {
+            //      Node* cursor = root;
+            //     while(cursor != nullptr) {
+            //         KIT_COUNT(stats_, visits);
+            //         if(less(cursor->getKey(), key)) {      //cursor->getKey() < key
+            //             cursor = cursor->right();
+            //         }
+            //         else if(less(key, cursor->getKey())) {     //cursor->getKey() > key
+            //             cursor = cursor->left();
+            //         }
+            //         else {
+            //             return true;
+            //         }
+            //     }
+            //     return false;
+            // }
 
             // First entry in comparator order (best price), or nullptr if empty.
             std::pair<Key, Value>* first() {
@@ -162,6 +200,7 @@ namespace final_project_map {
             mutable kit::Counters stats_;
             Node* root;
             Compare cmp;        // the comparator object
+            std::size_t count;
 
             bool less(const Key& a, const Key& b) const {
                 KIT_COUNT(stats_, comparisons);
@@ -228,6 +267,7 @@ namespace final_project_map {
             Node* insertNode(Node* node, const Key& key, Node*& result) {
                 if(node == nullptr) {
                     result = new Node(key);
+                    ++count;
                     KIT_COUNT(stats_, allocations);
                     return result;
                 }
@@ -282,16 +322,20 @@ namespace final_project_map {
                 return rebalance(node);
             }
 
-            Node* find_or_create(const Key& key) {
+            Node* find_or_create(const Key& key, bool* created = nullptr) {
                 // Easy case: find an existing user, needs no rebalancing.
                 Node* cursor = root;
                 while(cursor != nullptr) {
                     KIT_COUNT(stats_, visits);
                     if(less(key, cursor->getKey()))       cursor = cursor->left();
                     else if(less(cursor->getKey(), key))  cursor = cursor->right();
-                    else               return cursor;
+                    else {
+                        if(created) *created = false;
+                        return cursor;
+                    }
                 }
                 // Miss: insert and rebalance on the way back up.
+                if(created) *created = true;
                 Node* result = nullptr;
                 root = insertNode(root, key, result);
                 return result;
@@ -335,6 +379,38 @@ namespace final_project_map {
                 //check that the height of this subtree matches the one stored. 
                 int h = 1 + std::max(lh, rh);
                 return node->height() == h ? h : -1;
+            }
+
+            Node* findNode(const Key& key) const {
+                Node* cursor = root;
+                while(cursor != nullptr) {
+                    KIT_COUNT(stats_, visits);
+                    if(less(key, cursor->getKey()))       cursor = cursor->left();
+                    else if(less(cursor->getKey(), key))  cursor = cursor->right();
+                    else                                  return cursor;
+                }
+                return nullptr;
+            }
+
+            Node* leftmost() const {
+                Node* c = root;
+                while(c != nullptr && c->left() != nullptr) {
+                    KIT_COUNT(stats_, visits);
+                    c = c->left();
+                }
+                return c;
+            }
+
+            // Next-larger node after key, or nullptr if key is the last.
+            Node* successorOf(const Key& key) const {
+                Node* cur = root;
+                Node* succ = nullptr;
+                while(cur != nullptr) {
+                    KIT_COUNT(stats_, visits);
+                    if(less(key, cur->getKey())) { succ = cur; cur = cur->left(); }
+                    else                         cur = cur->right();
+                }
+                return succ;
             }
     };
 }
