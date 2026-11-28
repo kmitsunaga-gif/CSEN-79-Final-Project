@@ -21,7 +21,7 @@ the linker will fail with undefined reference errors*/
 #define Debug( x )
 #endif
 
-namespace coen79_final
+namespace CSEN79_StockBook_team7
 {
     template <typename T>
     class vector {
