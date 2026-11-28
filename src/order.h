@@ -13,7 +13,7 @@
 #include <iostream>
 #include <string>
 
-namespace CSEN79_StockBook_team7
+namespace CSEN79_StockBook
 {
 
 //each Order object represents a single limit/market order(with its id, price, and share quantity)
@@ -25,13 +25,13 @@ public:
     typedef size_t size_type;
     
     //constructor
-    Order(id_type init_id, double init_price, size_type init_shares, std::string init_user);
+    Order(id_type init_id, long long init_price, size_type init_shares, std::string init_user);
     //copy constructor
     Order(const Order& s);
     
     //accessors
     id_type get_id() const;
-    double get_price() const;
+    long long get_price() const;
     size_type get_shares() const;
     std::string get_user() const;
     bool isFilled() const;
@@ -45,7 +45,7 @@ public:
 
 private:
     id_type id;
-    double price;
+    long long price;
     size_type shares;
     std::string user;
 };
