@@ -8,7 +8,7 @@
 #include "order.h"
 #include <cassert>
 
-namespace CSEN79_StockBook
+namespace CSEN79_StockBook_team7
 {
 
 Order::Order(id_type init_id, double init_price, size_type init_shares, std::string init_user)
