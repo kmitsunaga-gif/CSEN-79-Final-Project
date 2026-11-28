@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <string>
 
-using namespace CSEN79_StockBook;
+using namespace CSEN79_StockBook_team7;
 
 //stock_book<HandBuiltTraits> book;
 stock_book<StdTraits> book;
