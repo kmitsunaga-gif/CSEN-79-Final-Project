@@ -238,6 +238,10 @@ int main(int argc, const char * argv[])
     {
         return run<StdTraits>(*input); //std::map, std::list, std::vector
     }
+    else if (impl == "bst")
+    {
+        return run<BstTraits>(*input);       //same as main, but price levels are an unbalanced BST
+    }
     std::cerr << "Error: --impl must be main or alt\n";
     return 1;
 }
