@@ -9,6 +9,7 @@
 #define stock_book_h
 
 #include "order.h"
+#include "kit/counters.h"      
 
 #include <iostream>
 #include <string>
@@ -116,6 +117,14 @@ struct StdTraits
     using UserHistoryMap = std::map<std::string, UserHistory*>;
 };
 
+struct Trade
+{
+    Order::id_type buyId;
+    Order::id_type sellId;
+    Order::size_type qty;
+    long long price;
+};
+
 template <typename Traits>
 struct stock_book
 {
@@ -127,11 +136,38 @@ struct stock_book
     using UserHistory = typename Traits::UserHistory; //a Map mapping String to a List of Order*
     using UserHistoryMap = typename Traits::UserHistoryMap;
     
+    //NEW
+    template <class T> static auto statsOf(const T& t, int) -> decltype(t.stats()) { return t.stats(); }
+    template <class T> static kit::Counters statsOf(const T&, long) { return kit::Counters{}; }
+    template <class T> static auto resetOf(T& t, int) -> decltype(t.reset_stats(), void()) { t.reset_stats(); }
+    template <class T> static void resetOf(T&, long) {}
+
+    kit::Counters totalStats() const {
+        kit::Counters t;
+        t += statsOf(buyBook, 0);  t += statsOf(sellBook, 0);
+        t += statsOf(idOrderMap, 0); t += statsOf(userHistoryMap, 0);
+        return t;
+    }
+    void resetStats() { 
+        resetOf(buyBook,0); 
+        resetOf(sellBook,0); 
+        resetOf(idOrderMap,0); 
+        resetOf(userHistoryMap,0); 
+    }
+    void statsPrint(std::ostream& os) const {
+    statsOf(buyBook, 0).print(os, "STATS buy_levels");
+    statsOf(sellBook, 0).print(os, "STATS sell_levels");
+    statsOf(idOrderMap, 0).print(os, "STATS id_index");
+    statsOf(userHistoryMap, 0).print(os, "STATS histories");
+}
+    // END NEW
+
     //stack creations
     BuyBTree buyBook;
     SellBTree sellBook;
     UserHistoryMap userHistoryMap;
     IdOrderMap idOrderMap;
+    std::vector<Trade> tradeLog;
     
     ~stock_book();
     
@@ -280,7 +316,8 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
             
             //print one line of TRADE <buy id> <sell id> <qty> <price>
             std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
-            
+            tradeLog.push_back({id, sellID, filled, bestPrice});
+
             //fill both orders
             oldestOrderAtBest->reduceShares(filled);
             current->reduceShares(filled);
@@ -444,7 +481,8 @@ void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, O
             
             //print one line of TRADE <buy id> <sell id> <qty> <price>
             std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
-            
+            tradeLog.push_back({buyID, id, filled, bestPrice});
+
             //fill both orders
             oldestOrderAtBest->reduceShares(filled);
             current->reduceShares(filled);
@@ -603,7 +641,8 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
         
         //print one line of TRADE <buy id> <sell id> <qty> <price>
         std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
-        
+        tradeLog.push_back({id, sellID, filled, bestPrice});
+
         //fill both orders
         oldestOrderAtBest->reduceShares(filled);
         current->reduceShares(filled);
@@ -739,6 +778,7 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
         
         //print one line of TRADE <buy id> <sell id> <qty> <price>
         std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
+        tradeLog.push_back({buyID, id, filled, bestPrice});
         
         //fill both orders
         oldestOrderAtBest->reduceShares(filled);
