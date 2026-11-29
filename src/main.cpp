@@ -23,7 +23,7 @@ using namespace CSEN79_StockBook_team7;
 std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
 
 template <typename Traits>
-int run(std::istream& input) {
+int run(std::istream& input, std::ostream& statsOut) {
     stock_book<Traits> book; //the order book, built from Traits' structures
     //general logic to read and execute commands
     std::string line;
@@ -184,8 +184,8 @@ int run(std::istream& input) {
         }
         else if(cmd == "STATS")
         {
-            //TODO: Prints our custom diagnostic/benchmark counters
-            //every line starts with "STATS"
+            ++command_num;
+            statsOut << "STATS commands " << command_num << '\n';
         }
         else
         {
@@ -201,18 +201,21 @@ int main(int argc, const char * argv[])
     std::string impl = "main"; //default: hand-built structures
     const char* fileName = nullptr; //no file given: read standard input
 
+    bool quiet = false;
     //1. read the command-line arguments
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
-        if (arg.rfind("--impl=", 0) == 0) //arg starts with --impl=
+        if (arg == "--quiet")
         {
-            impl = arg.substr(7); //the part after "--impl=" (7 characters)
+            quiet = true;
         }
-        else
-        {
+        else if (arg.rfind("--impl=", 0) == 0){ //arg starts with --impl=
+            impl = arg.substr(7); //the part after "--impl=" (7 characters)
+        } else {
             fileName = argv[i]; //anything else is the command file
         }
+            
     }
 
     //2. open the file (same as before)
@@ -229,14 +232,18 @@ int main(int argc, const char * argv[])
         input = &fileStream;
     }
 
+    std::ostream statsOut(std::cout.rdbuf()); //second pipe to the screen, for STATS
+    if (quiet){
+        std::cout.rdbuf(nullptr); //disconnect cout: all normal output is dropped
+    }
     //3. run the book with the chosen structures
     if (impl == "main")
     {
-        return run<HandBuiltTraits>(*input); //AvlMap, doubly_linked_list, vector
+        return run<HandBuiltTraits>(*input, statsOut); //AvlMap, doubly_linked_list, vector
     }
     else if (impl == "alt")
     {
-        return run<StdTraits>(*input); //std::map, std::list, std::vector
+        return run<StdTraits>(*input, statsOut); //std::map, std::list, std::vector
     }
     std::cerr << "Error: --impl must be main or alt\n";
     return 1;
