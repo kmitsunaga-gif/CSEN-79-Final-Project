@@ -62,12 +62,12 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cerr << "Error: price entered should be positive, and end with .00 if there is no decimal part.\n"; //cerr ensures printing error message
+                    std::cout << "ERROR bad command\n"; //cerr ensures printing error message
                 }
             }
             else
             {
-                std::cerr << "Error: invalid item(s) in command given. Command template: BUY <user> <id> <qty> <price>\n"; //cerr ensures printing error message
+                std::cout << "ERROR bad command\n"; //cerr ensures printing error message
             }
         }
         else if (cmd == "SELL")
@@ -87,12 +87,12 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cerr << "Error: price entered should be positive, and end with .00 if there is no decimal part.\n"; //cerr ensures printing error message
+                    std::cout << "ERROR bad command\n"; //cerr ensures printing error message
                 }
             }
             else
             {
-                std::cerr << "Error: invalid item(s) in command given. Command template: SELL <user> <id> <qty> <price>\n";
+                std::cout << "ERROR bad command\n";
             }
         }
         else if (cmd == "MARKET")
@@ -113,7 +113,7 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cerr << "Error: invalid item(s) in command given. Command template: MARKET BUY <user> <id> <qty>\n";
+                    std::cout << "ERROR bad command\n";
                 }
             }
             else if (cmd == "SELL")
@@ -126,12 +126,12 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cerr << "Error: invalid item(s) in command given. Command template: MARKET SELL <user> <id> <qty>\n";
+                    std::cout << "ERROR bad command\n";
                 }
             }
             else
             {
-                std::cerr << "Error: invalid item(s) in command given. Command template: MARKET BUY/SELL <user> <id> <qty>\n";
+                std::cout << "ERROR bad command\n";
             }
         }
         else if (cmd == "CANCEL")
@@ -145,7 +145,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             }
             else
             {
-                std::cerr << "Error: invalid item(s) in command given. Command template: CANCEL <id>\n";
+                std::cout << "ERROR bad command\n";
             }
         }
         else if (cmd == "BOOK") //BOOK [depth]
@@ -179,12 +179,13 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cerr << "Error: n should be positive.\n";
+                    std::cout << "ERROR bad command\n"
                 }
             }
             else
             {
-                std::cerr << "Error: invalid item(s) in command given. Command template: HISTORY <user> [n]\n";
+                std::cout << "ERROR bad command\n";
+                
             }
         }
         else if(cmd == "STATS")
@@ -195,7 +196,7 @@ int run(std::istream& input, std::ostream& statsOut) {
         }
         else
         {
-            std::cout << "Unknown command: " << cmd << '\n';
+            std::cout << "ERROR unknown command\n";
         }
     }
     return 0;
