@@ -57,9 +57,11 @@ int main() {
     // How many timed runs to do per size (median_ns also does 1 untimed warm-up run first).
     const int runs = 5;
 
-    // Test with 100, 1,000, and 10,000 items.
-    for (std::uint64_t n : {100ULL, 1000ULL, 10000ULL}) {
-        // --- 1. Test standard std::vector<int> ---
+    // Test with 100, 1,000, 10,000, 100,000, and 1,000,000 items.
+    for (std::uint64_t n : {100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL}) {
+        
+// --------- 1. Test standard std::vector<int> --------- //
+        
         std::vector<int> stl_vec;
         ResetStlVector reset_stl{stl_vec};
         PushBackStlVector push_stl{stl_vec, n};
@@ -78,7 +80,8 @@ int main() {
             kit::Counters{}
         });
 
-        // --- 2. Test handmade vector ---
+// --------- 1. Test handmade vector --------- //
+        
         CSEN79_StockBook_team7::vector<int> custom_vec;
         ResetCustomVector reset_custom{custom_vec};
         PushBackCustomVector push_custom{custom_vec, n};
