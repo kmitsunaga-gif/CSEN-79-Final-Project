@@ -180,6 +180,7 @@ int run(std::istream& input) {
             else
             {
                 std::cerr << "Error: invalid item(s) in command given. Command template: HISTORY <user> [n]\n";
+                ++command_num;
             }
         }
         else if(cmd == "STATS")
