@@ -174,10 +174,9 @@ int run(std::istream& input, std::ostream& statsOut) {
                 {
                     book.historyPrint(user);
                 }
-                else if(readPositive(iss, n)) //check pre-conditions to call historyPrint(): n is a positive integer
+                else if (readPositive(iss, n) && !extraTokens(iss))
                 {
-                    if(!extraTokens(iss))
-                        book.historyPrint(user, n);
+                    book.historyPrint(user, n);
                 }
                 else
                 {
