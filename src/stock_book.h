@@ -96,6 +96,12 @@ struct HandBuiltTraits
     using UserHistoryMap = AvlMap<std::string, UserHistory*>;
 };
 
+// Same as HandBuiltTraits, except the two price-level maps are unbalanced.
+struct BstTraits : HandBuiltTraits {
+    using BuyBTree  = AvlMap<double, OrderList*, std::greater<double>, false>;
+    using SellBTree = AvlMap<double, OrderList*, std::less<double>,    false>;
+};
+
 struct StdTraits
 {
     using BuyBTree = std::map<long long, std::list<Order*>*, std::greater<long long>>;
