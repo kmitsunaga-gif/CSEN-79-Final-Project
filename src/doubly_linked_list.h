@@ -69,7 +69,7 @@ public:
     void push_back(const T& value);
     void pop_front();
     T& front();
-    bool remove(const T& target);
+    iterator erase(iterator it); //O(1) deletion
     void clear();
     bool empty() const; //for caller to check preconditions, throw errors accordingly
     size_type size() const;
@@ -94,7 +94,7 @@ public:
         using difference_type   = std::ptrdiff_t;
         using pointer           = T*;
         using reference         = T&;
-
+        
         iterator(doubly_linked_list_node<T>* initial = nullptr, const doubly_linked_list* list = nullptr)
         {
             current = initial;
@@ -114,7 +114,7 @@ public:
         
         iterator operator++(int) // Postfix ++
         {
-            iterator original(*this); //copies whole iterator 
+            iterator original(*this); //copies whole iterator
             current = current->next();
             return original;
         }
@@ -176,7 +176,7 @@ public:
         using difference_type   = std::ptrdiff_t;
         using pointer           = const T*;
         using reference         = const T&;
-
+        
         const_iterator(const doubly_linked_list_node<T>* initial = nullptr, const doubly_linked_list* list = nullptr)
         {
             current = initial;
@@ -267,7 +267,7 @@ doubly_linked_list<T>::doubly_linked_list()
 
 template <typename T>
 doubly_linked_list<T>::doubly_linked_list(const T& init_data)
-    : head_ptr(nullptr), tail_ptr(nullptr), count(0)
+: head_ptr(nullptr), tail_ptr(nullptr), count(0)
 {
     push_back(init_data);
 }
@@ -281,7 +281,7 @@ doubly_linked_list<T>::~doubly_linked_list()
 
 template <typename T>
 doubly_linked_list<T>::doubly_linked_list(const doubly_linked_list<T>& s)
-    : head_ptr(nullptr), tail_ptr(nullptr), count(0)
+: head_ptr(nullptr), tail_ptr(nullptr), count(0)
 {
     for (const_iterator it = s.begin(); it != s.end(); it++)
     {
@@ -388,47 +388,42 @@ T& doubly_linked_list<T>::front()
 }
 
 template <typename T>
-bool doubly_linked_list<T>::remove(const T& target)
+typename doubly_linked_list<T>::iterator doubly_linked_list<T>::erase(iterator it)
 {
-    //Precondition: data type T has an operator== to check if identical data
-    //(T is an Order* for this project)
+    //Pre-condition: it points to an actual element inside this list
+    assert(it.current != nullptr);
+    assert(it.owner == this);
     
-    for(doubly_linked_list_node<T>* temp = head_ptr; temp != nullptr; temp = temp->next()) //traverse list from head
+    doubly_linked_list_node<T>* target = it.current; //target node to unlink and deallocate
+    metrics_.nodesVisited++;
+    iterator nextIt(target->next(), this); //save iterator to successor before deleting target
+    
+    //relink predecessor or advance head_ptr if erasing the first node
+    if (target->prev() != nullptr)
     {
-        //for each visited node, increment metrics_.nodesVisited and metrics_.comparisons.
-        metrics_.nodesVisited++;
-        metrics_.comparisons++;
-        if(temp->get_data() == target) //when found
-        {
-            if(temp->prev() != nullptr) //target node is not the head node
-            {
-                temp->prev()->set_next(temp->next());
-            }
-            else //target node is head node
-            {
-                head_ptr = temp->next();
-            }
-            
-            if(temp->next() != nullptr) //target node is not the tail node
-            {
-                temp->next()->set_prev(temp->prev());
-            }
-            else
-            {
-                tail_ptr = temp->prev();
-            }
-            
-            delete temp; //deallocate memory
-            metrics_.deallocations++;
-            
-            count--;
-            return true;
-        }
+        target->prev()->set_next(target->next());
+    }
+    else
+    {
+        head_ptr = target->next();
     }
     
-    return false;
+    // Relink successor or retreat tail_ptr if erasing the last node
+    if (target->next() != nullptr)
+    {
+        target->next()->set_prev(target->prev());
+    }
+    else
+    {
+        tail_ptr = target->prev();
+    }
     
-    //Postcondition: returns true if removed successfully, returns false if not; for each visited node, increment metrics_.nodesVisited and metrics_.comparisons; deallocate node memory to remove, and increment metrics_.deallocations, decrement size_
+    delete target; //deallocate target node
+    metrics_.deallocations++;
+    count--;
+    
+    return nextIt;
+    //Postcondition: returns an iterator pointing to the element immediately following the erased element, or end() if the last element in the list was erased; for each visited node, increment metrics_.nodesVisited; deallocate node memory to erase, and increment metrics_.deallocations, decrement count
 }
 
 template <typename T>
@@ -507,7 +502,7 @@ public:
     : data(init_data), prev_link(init_prev), next_link(init_next) //member initializer list
     {
     }
-
+    
     doubly_linked_list_node(const doubly_linked_list_node& s);
     
     //assignment operator
