@@ -98,8 +98,8 @@ struct HandBuiltTraits
 
 // Same as HandBuiltTraits, except the two price-level maps are unbalanced.
 struct BstTraits : HandBuiltTraits {
-    using BuyBTree  = AvlMap<double, OrderList*, std::greater<double>, false>;
-    using SellBTree = AvlMap<double, OrderList*, std::less<double>,    false>;
+    using BuyBTree  = AvlMap<long long, OrderList*, std::greater<long long>, false>;
+    using SellBTree = AvlMap<long long, OrderList*, std::less<long long>,    false>;
 };
 
 struct StdTraits
