@@ -21,6 +21,7 @@
 using namespace CSEN79_StockBook_team7;
 
 std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
+bool readPositive(std::istream& iss, size_t& value);
 
 template <typename Traits>
 int run(std::istream& input, std::ostream& statsOut) {
@@ -37,6 +38,12 @@ int run(std::istream& input, std::ostream& statsOut) {
         {
             continue; //read the next line
         }
+
+        if (cmd[0] == '#') //comment line: skip, not numbered
+        {
+            continue;
+        }
+        ++command_num; //every other line is a numbered command, even if it is an error
         
         if (cmd == "BUY")
         {
@@ -46,12 +53,11 @@ int run(std::istream& input, std::ostream& statsOut) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call buyLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
                 {
-                    ++command_num;
                     book.buyLimit(user, id, qty, price, command_num); //BUY <user> <id> <qty> <price>
                 }
                 else
@@ -72,12 +78,11 @@ int run(std::istream& input, std::ostream& statsOut) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call sellLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
                 {
-                    ++command_num;
                     book.sellLimit(user, id, qty, price, command_num); //SELL <user> <id> <qty> <price>
                 }
                 else
@@ -102,9 +107,8 @@ int run(std::istream& input, std::ostream& statsOut) {
             //check pre-conditions to call buyMarket(): id and qty are positive integers
             if (cmd == "BUY")
             {
-                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
                 {
-                    ++command_num;
                     book.buyMarket(user, id, qty, command_num); //MARKET BUY <user> <id> <qty>
                 }
                 else
@@ -116,9 +120,8 @@ int run(std::istream& input, std::ostream& statsOut) {
             {
                 //(iss >> dataType) checks if input data type matches as declared
                 //check pre-conditions to call sellMarket(): id and qty are positive integers
-                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
                 {
-                    ++command_num;
                     book.sellMarket(user, id, qty, command_num); //MARKET SELL <user> <id> <qty>
                 }
                 else
@@ -138,7 +141,6 @@ int run(std::istream& input, std::ostream& statsOut) {
             Order::id_type id;
             if((iss >> id) && (id > 0))
             {
-                ++command_num;
                 book.cancelOrder(id, command_num); //CANCEL <id>
             }
             else
@@ -148,7 +150,6 @@ int run(std::istream& input, std::ostream& statsOut) {
         }
         else if (cmd == "BOOK") //BOOK [depth]
         {
-            ++command_num;
             size_t depth = 5;
             iss >> depth; //depth = 5 if depth entered is a non-negative integer
             //satisfies pre-conditions to call bookPrint(): depth is a positive integer
@@ -159,7 +160,6 @@ int run(std::istream& input, std::ostream& statsOut) {
             std::string user;
             if((iss >> user)) //HISTORY <user> [n]
             {
-                ++command_num;
                 size_t n;
                 if(iss >> n) //check pre-conditions to call historyPrint(): n is a positive integer
                 {
@@ -184,7 +184,6 @@ int run(std::istream& input, std::ostream& statsOut) {
         }
         else if(cmd == "STATS")
         {
-            ++command_num;
             statsOut << "STATS commands " << command_num << '\n';
         }
         else
@@ -318,4 +317,41 @@ std::pair<bool, long long> parsePriceToCents(const std::string& priceToken)
     }
     
     return {true, dollars * 100 + cents};
+}
+
+
+/*readPositive() is a helper function that
+ - reads the next word from iss and stores it in value as a size_t
+ - returns true if the word is a valid positive whole number, false otherwise
+ - invalid if:
+ 1) no word left to read (missing argument)
+ 2) any char in the word is not '0'..'9' (rejects "-5", "abc", "1.5")
+ 3) the number is too large to store in size_t
+ 4) the number is 0
+ - reads the word as text first, so a negative number is rejected instead of wrapping around to a huge size_t
+ */
+//readPositive() reads the next word and checks that it is a whole number greater than 0
+bool readPositive(std::istream& iss, size_t& value)
+{
+    std::string word;
+    if (!(iss >> word)) //nothing left to read
+    {
+        return false;
+    }
+    for (char c : word)
+    {
+        if (!std::isdigit(static_cast<unsigned char>(c))) //rejects "-5", "abc", "1.5"
+        {
+            return false;
+        }
+    }
+    try
+    {
+        value = std::stoull(word); //text to number
+    }
+    catch (const std::out_of_range&) //too large to store
+    {
+        return false;
+    }
+    return value > 0; //rejects 0
 }
