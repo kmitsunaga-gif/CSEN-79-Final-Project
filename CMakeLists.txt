@@ -32,7 +32,7 @@ endif()
 string(TOUPPER "${CMAKE_BUILD_TYPE}" _bt)
 add_compile_definitions(KIT_BUILD_FLAGS="${CMAKE_BUILD_TYPE} ${CMAKE_CXX_FLAGS_${_bt}} sanitize=${SANITIZE} counters=${COUNTERS}")
 
-include_directories(include third_party)
+include_directories(include include/team third_party)
 
 # Your application: every .cpp in src/ except test files. main.cpp must exist.
 file(GLOB APP_SOURCES CONFIGURE_DEPENDS src/*.cpp)
