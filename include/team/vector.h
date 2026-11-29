@@ -14,6 +14,7 @@ the linker will fail with undefined reference errors*/
 #include <cstddef>
 #include <stdexcept>
 #include <utility>
+#include "kit/counters.h"
 
 #ifdef USEDEBUG
 #define Debug( x ) std::cout << x
@@ -66,10 +67,15 @@ namespace CSEN79_StockBook_team7
         value_type* end() noexcept;
         const value_type* end() const noexcept;
 
+        const kit::Counters& stats() const noexcept { return stats_; }
+        void reset_stats() noexcept { stats_.reset(); }
+
     private:
         value_type* element_array; // Pointer to dynamic array of value_type objects
         size_type aloc_slots;      // Total allocated slots in element_array
         size_type used_slots;      // Number of active elements in element_array
+
+        mutable kit::Counters stats_;
 
         // Helper functions
         size_type search_element(const value_type& element) const;
@@ -77,17 +83,15 @@ namespace CSEN79_StockBook_team7
 
  // -------------- IMPLEMENTATION -------------- //
 
-
-    template <typename T>
-    vector<T>::vector(const size_type& initial_capacity) {
+//CONSTRUCTORS
+    template <typename T> vector<T>::vector(const size_type& initial_capacity) {
         
         used_slots = 0;
         aloc_slots = initial_capacity;
         element_array = new value_type[aloc_slots];
     }
-
-    template <typename T>
-    vector<T>::vector(const vector<T>& src) {
+//CC
+    template <typename T> vector<T>::vector(const vector<T>& src) {
 
         Debug("Copy constructor..." << std::endl);
         used_slots = src.used_slots;
@@ -99,10 +103,7 @@ namespace CSEN79_StockBook_team7
         }
     }
 
-    template <typename T>
-    vector<T>::vector(vector<T>&& src) 
-                                            // NOTE: was recommended to use no except here, make sure to understand how it works
-    noexcept
+    template <typename T> vector<T>::vector(vector<T>&& src) noexcept
         : element_array(src.element_array),
           aloc_slots(src.aloc_slots),
           used_slots(src.used_slots) {
@@ -112,8 +113,8 @@ namespace CSEN79_StockBook_team7
         src.used_slots = 0;
     }
 
-    template <typename T>
-    vector<T>::~vector() {
+// DESTRUCTOR
+    template <typename T> vector<T>::~vector() {
 
         delete[] element_array;
         element_array = nullptr;
@@ -121,8 +122,8 @@ namespace CSEN79_StockBook_team7
         aloc_slots = 0;
     }
 
-    template <typename T>
-    vector<T>& vector<T>::operator=(const vector<T>& rhs) {
+// OPERATORS
+    template <typename T> vector<T>& vector<T>::operator=(const vector<T>& rhs) {
 
         //NOTE: google what this Debug thing is more
         Debug("Assignment operator..." << std::endl);
@@ -145,8 +146,7 @@ namespace CSEN79_StockBook_team7
         return *this;
     }
 
-    template <typename T>
-    vector<T>& vector<T>::operator=(vector<T>&& rhs) noexcept {
+    template <typename T> vector<T>& vector<T>::operator=(vector<T>&& rhs) noexcept {
 
         if (this == &rhs) {
 
@@ -166,8 +166,13 @@ namespace CSEN79_StockBook_team7
         return *this;
     }
 
-    template <typename T>
-    void vector<T>::reserve(size_type new_capacity) {
+// COUNTER
+    const kit::Counters& stats() const 
+        { return stats_; }
+    void reset_stats() 
+        { stats_.reset(); }
+
+    template <typename T> void vector<T>::reserve(size_type new_capacity) {
 
         Debug("Reserve..." << std::endl);
 
@@ -180,11 +185,14 @@ namespace CSEN79_StockBook_team7
 
             new_capacity = used_slots; // Cannot allocate less than currently used.
         }
-
+        
+        KIT_COUNT(stats_, allocations);
+        KIT_COUNT_EXTRA(stats_, "resizes");
         value_type* bigger = new value_type[new_capacity];
 
         for (size_type i = 0; i < used_slots; ++i) {
-
+            
+            KIT_COUNT(stats_, moves);
             bigger[i] = std::move(element_array[i]);
         }
 
@@ -194,8 +202,7 @@ namespace CSEN79_StockBook_team7
         element_array = bigger;
     }
 
-    template <typename T>
-    bool vector<T>::insert_element(const value_type& entry) {
+    template <typename T> bool vector<T>::insert_element(const value_type& entry) {
 
         Debug("Insert element..." << std::endl);
         size_type pos = search_element(entry);
@@ -216,8 +223,7 @@ namespace CSEN79_StockBook_team7
         return true;
     }
 
-    template <typename T>
-    bool vector<T>::erase_element(const value_type& item) {
+    template <typename T> bool vector<T>::erase_element(const value_type& item) {
 
         size_type index = search_element(item);
 
@@ -235,8 +241,7 @@ namespace CSEN79_StockBook_team7
         return true;
     }
 
-    template <typename T>
-    void vector<T>::push_back(const value_type& entry) {
+    template <typename T> void vector<T>::push_back(const value_type& entry) {
 
         if (used_slots == aloc_slots) {
 
@@ -351,6 +356,9 @@ namespace CSEN79_StockBook_team7
     typename vector<T>::size_type vector<T>::search_element(const value_type& element) const {
 
         for (size_type i = 0; i < used_slots; ++i) {
+
+            KIT_COUNT(stats_, visits);
+            KIT_COUNT(stats_, comparisons);
 
             if (element == element_array[i]) {
 
