@@ -17,17 +17,20 @@
 #include <algorithm> //for min
 #include <cstddef> //for size_t
 #include <functional> //for std::greater, std::less
+#include <iomanip> //for std::setw() and std::setfill() for printing the prices
+#include <optional> //for storing either list iterator or nullopt in IdOrderMap, for O(1) cancelOrder()
 
 //hand-built core structures
-#define STOCK_BOOK_HAS_HANDBUILT 1
 #include "doubly_linked_list.h" //list
 #include "vector.h"
 #include "AvlMap.h"
 
-//B Tree and singly_linked_list are not in the repo yet, default with using doubly linked list, vector, and AvlMap first
-#if __has_include("B_tree.h") && __has_include("singly_linked_list.h")
+//B_tree and singly_linked_list are not in the repo yet, default with using AvlMap and vector
+#if __has_include("B_tree.h")
 #include "B_tree.h"
-#include "singly_linked_list.h" //forward list
+#endif
+#if __has_include("singly_linked_list.h")
+#include "singly_linked_list.h"
 #endif
 
 //stl containers
@@ -69,16 +72,22 @@ struct TailForwardList
 
 
 /*
- NOTE: compile with flag -DSTOCK_BOOK_FORWARD if to use TailForwardList; vector is used by default
+ NOTE: compile with flags
+ -DSTOCK_BOOK_FORWARD if to use TailForwardList; vector is used by default
+ -DSTOCK_BOOK_BTREE is to use BTree; AvlMap is used by default
  */
 
- #if defined(STOCK_BOOK_HAS_HANDBUILT)
 struct HandBuiltTraits
 {
-    using BuyBTree = AvlMap<double, doubly_linked_list<Order*>*, 4, std::greater<double>>;
-    using SellBTree = AvlMap<double, doubly_linked_list<Order*>*, 4, std::less<double>>;
-    using IdOrderMap = AvlMap<Order::id_type, Order*>;
+#if defined(STOCK_BOOK_BTREE) //if b-tree implementation:
+    using BuyBTree = B_tree<long long, doubly_linked_list<Order*>*, 4, std::greater<long long>>;
+    using SellBTree = B_tree<long long, doubly_linked_list<Order*>*, 4, std::less<long long>>;
+#else
+    using BuyBTree = AvlMap<long long, doubly_linked_list<Order*>*, std::greater<long long>>;
+    using SellBTree = AvlMap<long long, doubly_linked_list<Order*>*, std::less<long long>>;
+#endif
     using OrderList = doubly_linked_list<Order*>;
+    using IdOrderMap = AvlMap<Order::id_type, std::optional<OrderList::iterator>>;
 #if defined(STOCK_BOOK_FORWARD) //if forward-list implementation:
     using UserHistory = TailForwardList<singly_linked_list<std::pair<Order*, struct historyTag>>>;
 #else
@@ -86,14 +95,13 @@ struct HandBuiltTraits
 #endif
     using UserHistoryMap = AvlMap<std::string, UserHistory*>;
 };
-#endif
 
 struct StdTraits
 {
-    using BuyBTree = std::map<double, std::list<Order*>*, std::greater<double>>;
-    using SellBTree = std::map<double, std::list<Order*>*, std::less<double>>;
-    using IdOrderMap = std::map<Order::id_type, Order*>;
+    using BuyBTree = std::map<long long, std::list<Order*>*, std::greater<long long>>;
+    using SellBTree = std::map<long long, std::list<Order*>*, std::less<long long>>;
     using OrderList = std::list<Order*>;
+    using IdOrderMap = std::map<Order::id_type, std::optional<OrderList::iterator>>;
 #if defined(STOCK_BOOK_FORWARD) //if forward-list implementation:
     using UserHistory = TailForwardList<std::forward_list<std::pair<Order*, struct historyTag>>>;
 #else
@@ -107,8 +115,9 @@ struct stock_book
 {
     using BuyBTree = typename Traits::BuyBTree;
     using SellBTree = typename Traits::SellBTree;
-    using IdOrderMap = typename Traits::IdOrderMap;
     using OrderList = typename Traits::OrderList;
+    using IdOrderMap = typename Traits::IdOrderMap;
+    using OrderIterOpt = std::optional<typename OrderList::iterator>; //shorthand alias for std::optional<typename OrderList::iterator> {}
     using UserHistory = typename Traits::UserHistory; //a Map mapping String to a List of Order*
     using UserHistoryMap = typename Traits::UserHistoryMap;
     
@@ -120,8 +129,8 @@ struct stock_book
     
     ~stock_book();
     
-    void buyLimit(const std::string& user, Order::id_type id, Order::size_type qty, double price, size_t num);
-    void sellLimit(const std::string& user, Order::id_type id, Order::size_type qty, double price, size_t num);
+    void buyLimit(const std::string& user, Order::id_type id, Order::size_type qty, long long price, size_t num);
+    void sellLimit(const std::string& user, Order::id_type id, Order::size_type qty, long long price, size_t num);
     void buyMarket(const std::string& user, Order::id_type id, Order::size_type qty, size_t num);
     void sellMarket(const std::string& user, Order::id_type id, Order::size_type qty, size_t num);
     void cancelOrder(Order::id_type id, size_t num);
@@ -197,10 +206,11 @@ stock_book<Traits>::~stock_book()
 }
 
 template <typename Traits>
-void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Order::size_type qty, double price, size_t num)
+void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Order::size_type qty, long long price, size_t num)
 {
-    //Pre-condition: id is a positive integer that have not been used; qty is a positive integer; price is a positive double
-    assert((id > 0) && (qty > 0) && (price > 0.00));
+    //Pre-condition: id and qty are positive integers; price is a positive long long
+    assert((id > 0) && (qty > 0) && (price > 0));
+    
     if(idOrderMap.find(id) != idOrderMap.end()) //if id existed
     {
         std::cout << "ERROR duplicate id " << id << std::endl;
@@ -211,7 +221,7 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
     Order* current = new Order(id, price, qty, user);
     Order* copy = new Order(*current);
     
-    //append Order copy in user's HISTORY to print "#<n> PLACE <id> BUY <qty> <price>"
+    //append Order copy in buyer's HISTORY to print "#<n> PLACE <id> BUY <qty> <price>"
     typename UserHistoryMap::iterator userHistoryMap_it = userHistoryMap.find(user);
     if(userHistoryMap_it != userHistoryMap.end()) //user is inserted and userHistory has been created
     {
@@ -231,7 +241,7 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
     while (!sellBook.empty() && (qty > 0)) //match until qty == 0 OR book ran out of matches
     {
         typename SellBTree::iterator bestIt = sellBook.begin(); //from lowest-to-highest priced orders
-        double bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
+        long long bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
         if(bestPrice <= price) //if match
         {
             OrderList* bestOrders = bestIt->second; //get the list of best opposite orders
@@ -258,8 +268,12 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
             userHistoryMap_it = userHistoryMap.find(seller);
             userHistoryMap_it->second->push_back(std::make_pair(sellCopy, tag)); //append to seller's History
             
+            //prepare for printing price
+            long long dollars = bestPrice / 100;
+            long long cents = bestPrice % 100;
+            
             //print one line of TRADE <buy id> <sell id> <qty> <price>
-            std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << bestPrice << std::endl;
+            std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
             
             //fill both orders
             oldestOrderAtBest->reduceShares(filled);
@@ -267,15 +281,15 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
             
             if (oldestOrderAtBest->isFilled()) //if ask is completely filled
             {
-                //pop that order from its list in sell/ask B-tree
-                bestOrders->pop_front(); //remove from list
-                delete oldestOrderAtBest; //deallocate object
-                
+                //update in idOrderMap, and pop that order from its list in buy/bid B-tree
                 auto mapIt = idOrderMap.find(sellID);
                 if (mapIt != idOrderMap.end())
                 {
-                    mapIt->second = nullptr; //to avoid idOrderMap returning a dangling pointer
+                    mapIt->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
                 }
+                
+                bestOrders->pop_front(); //remove from list
+                delete oldestOrderAtBest; //deallocate object
                 
                 if(bestOrders->empty()) //if list is now empty, remove the node from sell/ask B-tree
                 {
@@ -299,53 +313,68 @@ void stock_book<Traits>::buyLimit(const std::string& user, Order::id_type id, Or
         current->setShares(qty);
         //rest by pushing the updated Order into the buy/bid B-tree
         typename BuyBTree::iterator buyBook_it = buyBook.find(price);
+        typename OrderList::iterator restingIt; //list iterator that points to where the resting order lives in OrderList
         
-        if(buyBook_it != buyBook.end()) //if this price level already exists at it
+        if (buyBook_it != buyBook.end()) //if this price level already exists at buyBook_it
         {
-            //TODO: here assumed B-tree never leaves nodes with deallocated list
-            (buyBook_it->second)->push_back(current);
+            //invariance: buyBook and sellBook never retain a node whose OrderList* is null or empty
+            auto orderList = buyBook_it->second;
+            orderList->push_back(current); //push order to list
+            restingIt = orderList->end();
+            --restingIt; //restingIt now points to where the resting order lives in OrderList
         }
         else
         {
-            OrderList * temp = new OrderList; //heap creation
+            OrderList* temp = new OrderList; //heap creation
             temp->push_back(current); //push order to list
+            restingIt = temp->end();
+            --restingIt; //restingIt now points to where the resting order lives in OrderList
             buyBook.insert(std::make_pair(price, temp)); //insert to buy/bid B-tree
         }
-        //insert the Order's id and pointer as key and value pair to the idOrderMap
-        idOrderMap.insert(std::make_pair(id, current));
+        //insert the Order's id and list iterator pointing to that Order as key and value pair to the idOrderMap
+        idOrderMap.insert(std::make_pair(id, OrderIterOpt{restingIt}));
+        
+        //prepare for printing price
+        long long dollars = price / 100;
+        long long cents = price % 100;
         
         //print REST <id> <qty> <price>
-        std::cout << "REST " << id << " " << qty << " " << price << std::endl;
+        std::cout << "REST " << id << " " << qty << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
     }
     else if(qty == 0)
     {
         delete current;
         
-        //insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
-        idOrderMap.insert(std::make_pair(id, nullptr));
+        //insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID check)
+        idOrderMap.insert(std::make_pair(id, OrderIterOpt{std::nullopt}));
     }
     return;
     /* Post-condition of buyLimit():
-     1) check inputs, id not existed, create Order object (heap creation)
-     - append pointer to Order's copy(also heap creation), #<n> PLACE <id> BUY <qty> <price> in user's HISTORY
+     1) check inputs (id not existed; assert pre-conditions), create Order object (heap creation)
      - print ERROR duplicate id <id> if id existed
+     - make a copy/snapshot of Order(also heap creation)
+     - append pointer to copy in buyer’s HISTORY, for printing #<n> PLACE <id> BUY <qty> <price>
      2) match and fill from the best sell orders, as a limit order (any ask_price <= price)
      - front, reduce (or pop_front), until qty == 0 OR book ran out of matches
      - reduceShares(lowest(qty, ask_qty)) for both orders
      - if ask is completely filled, pop that order from sell/ask B-tree (remove from list, and remove the price level from B-tree if necessary)
      - append #<n> FILL <id> <fill_qty> <trade_price> in buyer & seller's HISTORY
      - for each fill, print one line of TRADE <buy id> <sell id> <qty> <price>
-     3) rest by pushing the Order into the buy/bid B-tree
-     - insert the Order's id and pointer as key and value pair to the idOrderMap
-     - if anything is left over, print REST <id> <qty> <price>
+     3) if there’s remaining, rest by pushing the Order into the buy/bid B-tree
+     - insert the Order's id and list iterator pointing to that Order as key and value pair to the idOrderMap
+     - print REST <id> <qty> <price>
+     4) if there's no remaining, insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID checks)
      */
+    
+    
 }
 
 template <typename Traits>
-void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, Order::size_type qty, double price, size_t num)
+void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, Order::size_type qty, long long price, size_t num)
 {
-    //Pre-condition: id is a positive integer that have not been used; qty is a positive integer; price is a positive double
-    assert((id > 0) && (qty > 0) && (price > 0.00));
+    //Pre-condition: id and qty are positive integers; price is a positive long long
+    assert((id > 0) && (qty > 0) && (price > 0));
+    
     if(idOrderMap.find(id) != idOrderMap.end()) //if id existed
     {
         std::cout << "ERROR duplicate id " << id << std::endl;
@@ -376,7 +405,7 @@ void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, O
     while (!buyBook.empty() && (qty > 0)) //match until qty == 0 OR book ran out of matches
     {
         typename BuyBTree::iterator bestIt = buyBook.begin(); //from highest-to-lowest priced orders
-        double bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
+        long long bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
         if(bestPrice >= price) //if match
         {
             OrderList* bestOrders = bestIt->second; //get the list of best opposite orders
@@ -403,8 +432,12 @@ void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, O
             userHistoryMap_it = userHistoryMap.find(buyer);
             userHistoryMap_it->second->push_back(std::make_pair(buyCopy, tag)); //append to buyer's History
             
+            //prepare for printing price
+            long long dollars = bestPrice / 100;
+            long long cents = bestPrice % 100;
+            
             //print one line of TRADE <buy id> <sell id> <qty> <price>
-            std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << bestPrice << std::endl;
+            std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
             
             //fill both orders
             oldestOrderAtBest->reduceShares(filled);
@@ -412,15 +445,15 @@ void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, O
             
             if (oldestOrderAtBest->isFilled()) //if bid is completely filled
             {
-                //pop that order from its list in buy/bid B-tree
-                bestOrders->pop_front(); //remove from list
-                delete oldestOrderAtBest; //deallocate object
-                
+                //update in idOrderMap, and pop that order from its list in sell/ask B-tree
                 auto mapIt = idOrderMap.find(buyID);
                 if (mapIt != idOrderMap.end())
                 {
-                    mapIt->second = nullptr; //to avoid idOrderMap returning a dangling pointer
+                    mapIt->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
                 }
+                
+                bestOrders->pop_front(); //remove from list
+                delete oldestOrderAtBest; //deallocate object
                 
                 if(bestOrders->empty()) //if list is now empty, remove the node from buy/bid B-tree
                 {
@@ -444,52 +477,65 @@ void stock_book<Traits>::sellLimit(const std::string& user, Order::id_type id, O
         current->setShares(qty);
         //rest by pushing the updated Order into the sell/ask B-tree
         typename SellBTree::iterator sellBook_it = sellBook.find(price);
+        typename OrderList::iterator restingIt; //list iterator that points to where the resting order lives in OrderList
         
         if(sellBook_it != sellBook.end()) //if this price level already exists at it
         {
-            //TODO: here assumed B-tree never leaves nodes with deallocated list
-            (sellBook_it->second)->push_back(current);
+            //invariance: buyBook and sellBook never retain a node whose OrderList* is null or empty
+            auto orderList = sellBook_it->second;
+            orderList->push_back(current);
+            restingIt = orderList->end();
+            --restingIt; //restingIt now points to where the resting order lives in OrderList
         }
         else
         {
             OrderList * temp = new OrderList; //heap creation
             temp->push_back(current); //push order to list
+            restingIt = temp->end();
+            --restingIt; //restingIt now points to where the resting order lives in OrderList
             sellBook.insert(std::make_pair(price, temp)); //insert to sell/ask B-tree
         }
-        //insert the Order's id and pointer as key and value pair to the idOrderMap
-        idOrderMap.insert(std::make_pair(id, current));
+        //insert the Order's id and list iterator pointing to that Order as key and value pair to the idOrderMap
+        idOrderMap.insert(std::make_pair(id, OrderIterOpt{restingIt}));
+        
+        //prepare for printing price
+        long long dollars = price / 100;
+        long long cents = price % 100;
+        
         //print REST <id> <qty> <price>
-        std::cout << "REST " << id << " " << qty << " " << price << std::endl;
+        std::cout << "REST " << id << " " << qty << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
     }
     else if(qty == 0)
     {
         delete current;
         
-        //insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
-        idOrderMap.insert(std::make_pair(id, nullptr));
+        //insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID check)
+        idOrderMap.insert(std::make_pair(id, OrderIterOpt{std::nullopt}));
     }
     
     return;
     /* Post-condition of sellLimit():
-     1) check inputs, id not existed, create Order object (heap creation)
-     - append pointer to Order's copy(also heap creation), #<n> PLACE <id> SELL <qty> <price> in user's HISTORY
+     1) check inputs (id not existed; assert pre-conditions), create Order object (heap creation)
      - print ERROR duplicate id <id> if id existed
+     - make a copy/snapshot of Order(also heap creation)
+     - append pointer to copy in seller’s  HISTORY, for printing #<n> PLACE <id> SELL <qty> <price>
      2) match and fill from the best buy orders, as a limit order (any bid_price >= price)
      - front, reduce (or pop_front), until qty == 0 OR book ran out of matches
      - reduceShares(lowest(qty, ask_qty)) for both orders
      - if bid is completely filled, pop that order from buy/bid B-tree (remove from list, and remove the price level from B-tree if necessary)
      - append #<n> FILL <id> <fill_qty> <bid_price> in buyer & seller's HISTORY
      - for each fill, print one line of TRADE <buy id> <sell id> <qty> <price>
-     3) rest by pushing the Order into the sell/ask B-tree
-     - insert the Order's id and pointer as key and value pair to the idOrderMap
-     - if anything is left over, print REST <id> <qty> <price>
+     3) if there’s remaining, rest by pushing the Order into the sell/ask B-tree
+     - insert the Order's id and list iterator pointing to that Order as key and value pair to the idOrderMap
+     - print REST <id> <qty> <price>
+     4) if there's no remaining, insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID checks)
      */
 }
 
 template <typename Traits>
 void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, Order::size_type qty, size_t num)
 {
-    //Pre-condition: id is a positive integer that have not been used; qty is a positive integer
+    //Pre-condition: id and qty are positive integers
     assert((id > 0) && (qty > 0));
     if(idOrderMap.find(id) != idOrderMap.end()) //if id existed
     {
@@ -498,7 +544,7 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
     }
     
     //create Order object (heap creation)
-    Order* current = new Order(id, 0.00, qty, user); //for historyPrint, price set to 0.00 means MKT
+    Order* current = new Order(id, 0, qty, user); //for historyPrint, price set to 0 means MKT
     Order* copy = new Order(*current);
     
     //append Order copy in user's HISTORY to print "#<n> PLACE <id> BUY <qty> MKT"
@@ -521,7 +567,7 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
     while (!sellBook.empty() && (qty > 0)) //match until qty == 0 OR book ran out of matches
     {
         typename SellBTree::iterator bestIt = sellBook.begin(); //from lowest-to-highest priced orders
-        double bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
+        long long bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
         OrderList* bestOrders = bestIt->second; //get the list of best opposite orders
         if(bestOrders->empty()) //if list is empty
         {
@@ -545,8 +591,12 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
         userHistoryMap_it = userHistoryMap.find(seller);
         userHistoryMap_it->second->push_back(std::make_pair(sellCopy, tag)); //append to seller's History
         
+        //prepare for printing price
+        long long dollars = bestPrice / 100;
+        long long cents = bestPrice % 100;
+        
         //print one line of TRADE <buy id> <sell id> <qty> <price>
-        std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << bestPrice << std::endl;
+        std::cout << "TRADE " << id << " " << sellID << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
         
         //fill both orders
         oldestOrderAtBest->reduceShares(filled);
@@ -561,7 +611,7 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
             auto mapIt = idOrderMap.find(sellID);
             if (mapIt != idOrderMap.end())
             {
-                mapIt->second = nullptr; //to avoid idOrderMap returning a dangling pointer
+                mapIt->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
             }
             
             if(bestOrders->empty()) //if list is now empty, remove the node from sell/ask B-tree
@@ -576,7 +626,7 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
     }
     
     //insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
-    idOrderMap.insert(std::make_pair(id, nullptr));
+    idOrderMap.insert(std::make_pair(id, OrderIterOpt{std::nullopt}));
     
     if(qty > 0) //if unfilled > 0
     {
@@ -601,28 +651,27 @@ void stock_book<Traits>::buyMarket(const std::string& user, Order::id_type id, O
     
     return;
     /* Post-condition of buyMarket():
-     1) check inputs, id not existed, create Order object (heap creation)
-     - append Order copy, #<n> PLACE <id> BUY <qty> MKT in user's HISTORY
-     - for historyPrint, price set to 0.00 means MKT
-     - limit orders can't set price to 0.00
+     1) check inputs (id not existed; assert pre-conditions), create Order object (heap creation)
      - print ERROR duplicate id <id> if id existed
+     - append Order copy, #<n> PLACE <id> BUY <qty> MKT in buyer’s HISTORY
+     - for historyPrint, price set to 0 means MKT because limit orders can't set price to 0 (precondition check)
      2) match and fill from lowest-to-highest priced orders in sell/ask B-tree, as a market order
-     - front, reduce (or pop_front), until qty == 0 OR reaching end of book
+     - front(), reduceShares() (or and pop_front()), until qty == 0 OR reaching end of book
      - reduceShares(lowest(qty, ask_qty)) for both orders
      - if ask is completely filled, pop that order from sell/ask B-tree (remove from list, and remove the price level from B-tree if necessary)
      - append #<n> FILL <id> <fill_qty> <trade_price> in buyer & seller's HISTORY
      - for each fill, print one line of TRADE <buy id> <sell id> <qty> <price>
-     3) record then discard the unfilled
-     - append #<n> UNFILLED <id> <qty> in user's HISTORY
-     - if anything is left over, print UNFILLED <id> <unfilled_qty>
-     - insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
+     3) if anything is left over, record then discard the unfilled
+     - append the Order* directly (not a copy/snapshot) in buyer’s HISTORY
+     - print UNFILLED <id> <unfilled_qty>
+     - insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID checks)
      */
 }
 
 template <typename Traits>
 void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, Order::size_type qty, size_t num)
 {
-    //Pre-condition: id is a positive integer that have not been used; qty is a positive integer
+    //Pre-condition: id and qty are positive integers
     assert((id > 0) && (qty > 0));
     if(idOrderMap.find(id) != idOrderMap.end()) //if id existed
     {
@@ -631,7 +680,7 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
     }
     
     //create Order object (heap creation)
-    Order* current = new Order(id, 0.00, qty, user); //for historyPrint, price set to 0.00 means MKT
+    Order* current = new Order(id, 0, qty, user); //for historyPrint, price set to 0 means MKT
     Order* copy = new Order(*current);
     
     //append Order copy in user's HISTORY to print "#<n> PLACE <id> SELL <qty> MKT"
@@ -654,7 +703,7 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
     while (!buyBook.empty() && (qty > 0)) //match until qty == 0 OR book ran out of matches
     {
         typename BuyBTree::iterator bestIt = buyBook.begin(); //from highest-to-lowest priced orders
-        double bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
+        long long bestPrice = bestIt->first; //dereference a map iterator yields a std::pair<Key, Value>
         OrderList* bestOrders = bestIt->second; //get the list of best opposite orders
         if(bestOrders->empty()) //if list is empty
         {
@@ -678,8 +727,12 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
         userHistoryMap_it = userHistoryMap.find(buyer);
         userHistoryMap_it->second->push_back(std::make_pair(buyCopy, tag)); //append to buyer's History
         
+        //prepare for printing price
+        long long dollars = bestPrice / 100;
+        long long cents = bestPrice % 100;
+        
         //print one line of TRADE <buy id> <sell id> <qty> <price>
-        std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << bestPrice << std::endl;
+        std::cout << "TRADE " << buyID << " " << id << " " << filled << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
         
         //fill both orders
         oldestOrderAtBest->reduceShares(filled);
@@ -694,7 +747,7 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
             auto mapIt = idOrderMap.find(buyID);
             if (mapIt != idOrderMap.end())
             {
-                mapIt->second = nullptr; //to avoid idOrderMap returning a dangling pointer
+                mapIt->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
             }
             
             if(bestOrders->empty()) //if list is now empty, remove the node from buy/bid B-tree
@@ -709,7 +762,7 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
     }
     
     //insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
-    idOrderMap.insert(std::make_pair(id, nullptr));
+    idOrderMap.insert(std::make_pair(id, OrderIterOpt{std::nullopt}));
     
     if(qty > 0) //if unfilled > 0
     {
@@ -734,46 +787,45 @@ void stock_book<Traits>::sellMarket(const std::string& user, Order::id_type id, 
     
     return;
     /* Post-condition of sellMarket():
-     1) check inputs, id not existed, create Order object (heap creation)
-     - append Order copy, #<n> PLACE <id> SELL <qty> MKT in user's HISTORY
-     - for historyPrint, price set to 0.00 means MKT
-     - limit orders can't set price to 0.00
+     1) check inputs (id not existed; assert pre-conditions), create Order object (heap creation)
      - print ERROR duplicate id <id> if id existed
+     - append Order copy, #<n> PLACE <id> SELL <qty> MKT in seller’s HISTORY
+     - for historyPrint, price set to 0 means MKT because limit orders can't set price to 0 (precondition check)
      2) match and fill from highest-to-lowest priced orders in buy/bid B-tree, as a market order
-     - front, reduce (or pop_front), until qty == 0 OR reaching end of book
+     - front(), reduceShares() (or and pop_front()), until qty == 0 OR reaching end of book
      - reduceShares(lowest(qty, ask_qty)) for both orders
      - if bid is completely filled, pop that order from buy/bid B-tree (remove from list, and remove the price level from B-tree if necessary)
      - append #<n> FILL <id> <fill_qty> <bid_price> in buyer & seller's HISTORY
      - for each fill, print one line of TRADE <buy id> <sell id> <qty> <price>
-     3) record then discard the unfilled
-     - append #<n> UNFILLED <id> <qty> in user's HISTORY
-     - if anything is left over, print UNFILLED <id> <unfilled_qty>
-     - insert the Order's id and nullptr to the idOrderMap (for duplicate ID check)
+     3) if anything is left over, record then discard the unfilled
+     - append the Order* directly (not a copy/snapshot) in seller’s HISTORY
+     - print UNFILLED <id> <unfilled_qty>
+     - insert the Order's id and nullptr(std::nullopt) to the idOrderMap (for duplicate ID checks)
      */
 }
 
 template <typename Traits>
 void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
 {
+    //Pre-condition: id is a positive integer
+    assert(id > 0);
+    
     //using map, retrieve Order* with input id
     typename IdOrderMap::iterator idOrderMap_it = idOrderMap.find(id);
-    if(idOrderMap_it == idOrderMap.end()) //if not found
+    if((idOrderMap_it == idOrderMap.end()) || (idOrderMap_it->second == std::nullopt) //if not found OR that id belonged to a market/canceled/filled order (invariance)
     {
         std::cout << "ERROR unknown order " << id << std::endl;
         return;
     }
     else
     {
-        Order* orderPtr = idOrderMap_it->second;
-        if(orderPtr == nullptr) //that id belonged to a market/canceled/filled order
-        {
-            std::cout << "ERROR unknown order " << id << std::endl;
-            return;
-        }
-        
+        Order* orderPtr = *(*(idOrderMap_it->second));
+        typename OrderList::iterator orderListIt = *(idOrderMap_it->second);
+  
         //locate node with (Order->getPrice) in both Buy/Bid and Sell/Ask B-tree
-        double targetPrice = orderPtr->get_price();
+        long long targetPrice = orderPtr->get_price();
         
+        //targetPrice won't be in both books when cancelOrder() is called
         //first, search in sellBook
         typename SellBTree::iterator sellFind = sellBook.find(targetPrice);
         if(sellFind != sellBook.end()) //if found in sellBook
@@ -786,16 +838,13 @@ void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
             
             //append #<n> CANCEL <id> <qty> in seller's HISTORY
             auto userHistoryMap_it = userHistoryMap.find(seller);
-            //userHistoryMap_it points to a pair of the buyer's name and History
-            Order* cancelCopy = new Order(id, targetPrice, remaining_qty, seller);
             //'c' means "CANCEL..."
             historyTag tag{'c', num};
-            userHistoryMap_it->second->push_back(std::make_pair(cancelCopy, tag)); //append to seller's History
+            userHistoryMap_it->second->push_back(std::make_pair(orderPtr, tag)); //append to seller's History
             
             //pop the order from sell/ask B-tree (remove from list, and remove the price level from B-tree if necessary)
-            sellFind->second->remove(orderPtr); //unlink/remove from list
-            delete orderPtr; //deallocate object
-            idOrderMap_it->second = nullptr; // avoid dangling pointer in idOrderMap
+            sellFind->second->erase(orderListIt); //unlink/erase from list, O(1) with iterator
+            idOrderMap_it->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
             
             if(sellFind->second->empty()) //if list is now empty, remove the node from sell/ask B-tree
             {
@@ -817,16 +866,13 @@ void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
                 
                 //append #<n> CANCEL <id> <qty> in buyer's HISTORY
                 auto userHistoryMap_it = userHistoryMap.find(buyer);
-                //userHistoryMap_it points to a pair of the buyer's name and History
-                Order* cancelCopy = new Order(id, targetPrice, remaining_qty, buyer);
                 //'c' means "CANCEL..."
                 historyTag tag{'c', num};
-                userHistoryMap_it->second->push_back(std::make_pair(cancelCopy, tag)); //append to buyer's History
+                userHistoryMap_it->second->push_back(std::make_pair(orderPtr, tag)); //append to buyer's History
                 
                 //pop the order from buy/bid B-tree (remove from list, and remove the price level from B-tree if necessary)
-                buyFind->second->remove(orderPtr); //unlink/remove from list
-                delete orderPtr; //deallocate object
-                idOrderMap_it->second = nullptr; // avoid dangling pointer in idOrderMap
+                buyFind->second->erase(orderListIt); //unlink/erase from list, O(1) with iterator
+                idOrderMap_it->second = std::nullopt; //invariance: orders no longer active have their second as nullptr(std::nullopt) in idOrderMap
                 
                 if(buyFind->second->empty()) //if list is now empty, remove the node from buy/bid B-tree
                 {
@@ -844,11 +890,11 @@ void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
     
     return;
     /* Post-condition of cancelOrder():
-     1) using map, retrieve Order* with input id
+     1) using IdOrderMap, retrieve Order* with input id
      - if not found (id doesn't exist), print ERROR unknown order <id>
      - class invariant: if Order* == nullptr, that id belonged to a market/canceled/filled order
      2) locate node with (Order->getPrice) in both Buy/Bid and Sell/Ask B-tree
-     - if found, pop that order from B-tree (remove from list, and remove the price level from B-tree if necessary), and print CANCELLED <id> <remaining_qty>
+     - if found, print CANCELLED <id> <remaining_qty>, append the Order* directly (not a copy/snapshot) in owner’s HISTORY, pop that order from B-tree (remove from list, and remove the price level from B-tree if necessary)
      - if not found in both books, print ERROR unknown order <id>
      */
 }
@@ -856,12 +902,15 @@ void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
 template <typename Traits>
 void stock_book<Traits>::bookPrint(size_t depth) const
 {
+    //Pre-condition: depth is a positive integer
+    assert(depth > 0);
+    
     //lists up to depth from lowest to highest SELL/ASK price levels
     size_t sellDepth = (sellBook.size() < depth)? sellBook.size() : depth;
     typename SellBTree::const_iterator sellBook_it = sellBook.begin();
     for(size_t i=0; i<sellDepth; i++)
     {
-        double price_level = sellBook_it->first;
+        long long price_level = sellBook_it->first;
         OrderList * list = sellBook_it->second;
         size_t order_count = list->size();
         size_t sum_qty = 0;
@@ -871,8 +920,13 @@ void stock_book<Traits>::bookPrint(size_t depth) const
             sum_qty += (*temp)->get_shares();
             temp++;
         }
+        
+        //prepare for printing price
+        long long dollars = price_level / 100;
+        long long cents = price_level % 100;
+        
         //for each price level, prints <price> <total_remaining_qty> <active_order_count>
-        std::cout << "ASK " << price_level << " " << sum_qty << " " << order_count << std::endl;
+        std::cout << "ASK " << dollars << "." << std::setw(2) << std::setfill('0') << cents << " " << sum_qty << " " << order_count << std::endl;
         sellBook_it++;
     }
     //lists up to depth from highest to lowest BUY/BID price levels
@@ -880,7 +934,7 @@ void stock_book<Traits>::bookPrint(size_t depth) const
     typename BuyBTree::const_iterator buyBook_it = buyBook.begin();
     for(size_t i=0; i<buyDepth; i++)
     {
-        double price_level = buyBook_it->first;
+        long long price_level = buyBook_it->first;
         OrderList * list = buyBook_it->second;
         size_t order_count = list->size();
         size_t sum_qty = 0;
@@ -890,8 +944,13 @@ void stock_book<Traits>::bookPrint(size_t depth) const
             sum_qty += (*temp)->get_shares();
             temp++;
         }
+        
+        //prepare for printing price
+        long long dollars = price_level / 100;
+        long long cents = price_level % 100;
+        
         //for each price level, prints <price> <total_remaining_qty> <active_order_count>
-        std::cout << "BID " << price_level << " " << sum_qty << " " << order_count << std::endl;
+        std::cout << "BID " << dollars << "." << std::setw(2) << std::setfill('0') << cents << " " << sum_qty << " " << order_count << std::endl;
         buyBook_it++;
     }
     std::cout << "END" << std::endl;
@@ -899,7 +958,9 @@ void stock_book<Traits>::bookPrint(size_t depth) const
     return;
     /* Post-condition of bookPrint():
      1)lists up to depth SELL/ASK price levels from lowest to highest, then up to depth BUY/BID price levels from highest to lowest
-     - for each price level, print <price> <total_remaining_qty> <active_order_count>
+     - print for each price level
+     - of sellTree: ASK <price> <total_remaining_qty> <active_order_count>
+     - of buyTree: BID <price> <total_remaining_qty> <active_order_count>
      - print "END" in last line
      */
 }
@@ -907,6 +968,9 @@ void stock_book<Traits>::bookPrint(size_t depth) const
 template <typename Traits>
 void stock_book<Traits>::historyPrint(const std::string& user, size_t n) const
 {
+    //Pre-condition: depth is a positive integer
+    assert(n > 0);
+    
     //using userHistoryMap, retrieve user's history list (a TailForwardList or vector) with user's name
     auto userHistoryMap_it = userHistoryMap.find(user);
     if(userHistoryMap_it != userHistoryMap.end()) //if found
@@ -934,12 +998,16 @@ void stock_book<Traits>::historyPrint(const std::string& user, size_t n) const
             Order* temp = it->first;
             if(it->second.action == 'b')
             {
-                double price = temp->get_price();
+                long long price = temp->get_price();
                 
-                if(price != 0.00)
+                if(price != 0)
                 {
+                    //prepare for printing price
+                    long long dollars = price / 100;
+                    long long cents = price % 100;
+                    
                     //print #<n> PLACE <id> BUY <qty> <price>
-                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " BUY " << temp->get_shares() << " " << price << std::endl;
+                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " BUY " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
                 }
                 else
                 {
@@ -949,12 +1017,16 @@ void stock_book<Traits>::historyPrint(const std::string& user, size_t n) const
             }
             else if(it->second.action == 's')
             {
-                double price = temp->get_price();
+                long long price = temp->get_price();
                 
-                if(price != 0.00)
+                if(price != 0)
                 {
+                    //prepare for printing price
+                    long long dollars = price / 100;
+                    long long cents = price % 100;
+                    
                     //print #<n> PLACE <id> SELL <qty> <price>
-                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " SELL " << temp->get_shares() << " " << price << std::endl;
+                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " SELL " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
                 }
                 else
                 {
@@ -964,8 +1036,14 @@ void stock_book<Traits>::historyPrint(const std::string& user, size_t n) const
             }
             else if(it->second.action == 'f')
             {
+                long long trade_price = temp->get_price();
+                
+                //prepare for printing price
+                long long dollars = trade_price / 100;
+                long long cents = trade_price % 100;
+                
                 //print #<n> FILL <id> <fill_qty> <trade_price>
-                std::cout << "#" << it->second.num << " FILL " << temp->get_id() << " " << temp->get_shares() << " " << temp->get_price() << std::endl;
+                std::cout << "#" << it->second.num << " FILL " << temp->get_id() << " " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
             }
             else if(it->second.action == 'u')
             {
@@ -992,9 +1070,9 @@ void stock_book<Traits>::historyPrint(const std::string& user, size_t n) const
      - print templates:
      - #<n> PLACE <id> BUY <qty> <price> //'b'
      - #<n> PLACE <id> SELL <qty> <price> //'s'
-     - #<n> PLACE <id> BUY <qty> MKT //second == 'b' && price == 0.00
-     - #<n> PLACE <id> SELL <qty> MKT //second == 's' && price == 0.00
-     - #<n> CANCEL <id> <qty>
+     - #<n> PLACE <id> BUY <qty> MKT //second == 'b' && price == 0
+     - #<n> PLACE <id> SELL <qty> MKT //second == 's' && price == 0
+     - #<n> CANCEL <id> <qty> //‘c’
      - #<n> FILL <id> <fill_qty> <trade_price> //'f'
      - #<n> UNFILLED <id> <qty> //'u'
      - print "END" in last line
@@ -1016,12 +1094,16 @@ void stock_book<Traits>::historyPrint(const std::string& user) const
             Order* temp = it->first;
             if(it->second.action == 'b')
             {
-                double price = temp->get_price();
+                long long price = temp->get_price();
                 
-                if(price != 0.00)
+                if(price != 0)
                 {
+                    //prepare for printing price
+                    long long dollars = price / 100;
+                    long long cents = price % 100;
+                    
                     //print #<n> PLACE <id> BUY <qty> <price>
-                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " BUY " << temp->get_shares() << " " << price << std::endl;
+                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " BUY " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
                 }
                 else
                 {
@@ -1031,12 +1113,16 @@ void stock_book<Traits>::historyPrint(const std::string& user) const
             }
             else if(it->second.action == 's')
             {
-                double price = temp->get_price();
+                long long price = temp->get_price();
                 
-                if(price != 0.00)
+                if(price != 0)
                 {
+                    //prepare for printing price
+                    long long dollars = price / 100;
+                    long long cents = price % 100;
+                    
                     //print #<n> PLACE <id> SELL <qty> <price>
-                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " SELL " << temp->get_shares() << " " << price << std::endl;
+                    std::cout << "#" << it->second.num << " PLACE " << temp->get_id() << " SELL " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
                 }
                 else
                 {
@@ -1046,8 +1132,14 @@ void stock_book<Traits>::historyPrint(const std::string& user) const
             }
             else if(it->second.action == 'f')
             {
+                long long trade_price = temp->get_price();
+                
+                //prepare for printing price
+                long long dollars = trade_price / 100;
+                long long cents = trade_price % 100;
+                
                 //print #<n> FILL <id> <fill_qty> <trade_price>
-                std::cout << "#" << it->second.num << " FILL " << temp->get_id() << " " << temp->get_shares() << " " << temp->get_price() << std::endl;
+                std::cout << "#" << it->second.num << " FILL " << temp->get_id() << " " << temp->get_shares() << " " << dollars << "." << std::setw(2) << std::setfill('0') << cents << std::endl;
             }
             else if(it->second.action == 'u')
             {
@@ -1072,8 +1164,9 @@ void stock_book<Traits>::historyPrint(const std::string& user) const
      - print templates:
      - #<n> PLACE <id> BUY <qty> <price> //'b'
      - #<n> PLACE <id> SELL <qty> <price> //'s'
-     - #<n> PLACE <id> BUY <qty> MKT //second == 'b' && price == 0.00
-     - #<n> PLACE <id> SELL <qty> MKT //second == 's' && price == 0.00
+     - #<n> PLACE <id> BUY <qty> MKT //second == 'b' && price == 0
+     - #<n> PLACE <id> SELL <qty> MKT //second == 's' && price == 0
+     - #<n> CANCEL <id> <qty> //‘c’
      - #<n> FILL <id> <fill_qty> <trade_price> //'f'
      - #<n> UNFILLED <id> <qty> //'u'
      - print "END" in last line
