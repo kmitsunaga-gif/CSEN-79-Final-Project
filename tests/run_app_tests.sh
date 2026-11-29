@@ -5,7 +5,7 @@
 #     sh tests/run_app_tests.sh            (uses ./build/app)
 #     sh tests/run_app_tests.sh path/to/app
 #
-# Each test is a pair of files in tests/app/:  NN_name.txt  and  NN_name.expected.txt
+# Each test is a pair of files in tests/scripts/:  NN_name.txt  and  NN_name.expected.txt
 # STATS lines are dropped before comparing, the same way the instructor's scripts do.
 
 APP=${1:-./build/app}
@@ -48,8 +48,8 @@ run_case() {
 # 1. the instructor's sample
 run_case "samples/p1_demo" samples/p1_demo.txt samples/p1_demo.expected.txt
 
-# 2. every command file in tests/app/
-for input in tests/app/*.txt; do
+# 2. every command file in tests/scripts/
+for input in tests/scripts/*.txt; do
     case "$input" in *.expected.txt) continue ;; esac
     run_case "$(basename "$input" .txt)" "$input" "${input%.txt}.expected.txt"
 done

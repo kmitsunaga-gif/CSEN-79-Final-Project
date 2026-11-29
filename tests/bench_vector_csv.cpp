@@ -83,4 +83,3 @@ int main() {
     std::cerr << "Wrote benchmark results to " << csv_path << "\n";
     return 0;
 }
-```[cite: 1]
