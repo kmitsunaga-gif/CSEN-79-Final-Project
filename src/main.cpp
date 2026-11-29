@@ -20,31 +20,15 @@
 
 using namespace CSEN79_StockBook_team7;
 
-stock_book<StdTraits> book; //toggle: HandBuiltTraits OR StdTraits
 std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
 
-int main(int argc, const char * argv[])
-{
-    std::ifstream fileStream; //(from <fstream>, file input)
-    //default: taking input from standard line
-    std::istream* input = &std::cin; //(from <iostream>, standard input)
-    
-    if (argc >= 2) //if at least 1 argument passed
-    {
-        fileStream.open(argv[1]); //open file
-        if (!fileStream) //if fail open
-        {
-            std::cerr << "Error: Could not open file '" << argv[1] << "'.\n";
-            return 1;
-        }
-        //if success open, taking input from file instead
-        input = &fileStream;
-    }
-    
+template <typename Traits>
+int run(std::istream& input) {
+    stock_book<Traits> book; //the order book, built from Traits' structures
     //general logic to read and execute commands
     std::string line;
     size_t command_num = 0;
-    while (std::getline(*input, line)) //read by line
+    while (std::getline(input, line)) //read by line
     {
         std::istringstream iss(line); //splits text at whitespace while converting it to given data type
         std::string cmd;
@@ -208,9 +192,54 @@ int main(int argc, const char * argv[])
             std::cout << "Unknown command: " << cmd << '\n';
         }
     }
-    
-    //main function ends with automatically calling stock_book deconstructor to free all heap memory allocated
     return 0;
+}
+    
+
+int main(int argc, const char * argv[])
+{
+    std::string impl = "main"; //default: hand-built structures
+    const char* fileName = nullptr; //no file given: read standard input
+
+    //1. read the command-line arguments
+    for (int i = 1; i < argc; ++i)
+    {
+        std::string arg = argv[i];
+        if (arg.rfind("--impl=", 0) == 0) //arg starts with --impl=
+        {
+            impl = arg.substr(7); //the part after "--impl=" (7 characters)
+        }
+        else
+        {
+            fileName = argv[i]; //anything else is the command file
+        }
+    }
+
+    //2. open the file (same as before)
+    std::ifstream fileStream;
+    std::istream* input = &std::cin;
+    if (fileName != nullptr)
+    {
+        fileStream.open(fileName);
+        if (!fileStream)
+        {
+            std::cerr << "Error: Could not open file '" << fileName << "'.\n";
+            return 1;
+        }
+        input = &fileStream;
+    }
+
+    //3. run the book with the chosen structures
+    if (impl == "main")
+    {
+        return run<HandBuiltTraits>(*input); //AvlMap, doubly_linked_list, vector
+    }
+    else if (impl == "alt")
+    {
+        return run<StdTraits>(*input); //std::map, std::list, std::vector
+    }
+    std::cerr << "Error: --impl must be main or alt\n";
+    return 1;
 }
 
 /*parsePriceToCents() is a helper function that
