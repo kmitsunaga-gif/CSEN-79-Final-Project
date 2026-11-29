@@ -2,7 +2,8 @@
 // linear structure: the FIFO line of orders at one price level.
 // Covers the PDF's required edge cases (empty, one element, duplicates, removing the first,
 // last and only element), FIFO order, erase(iterator) (the O(1) unlink CANCEL uses),
-// iterators (including -- from end()), copying, memory, and the ListMetrics counters.
+// iterators (including -- from end()), copying, memory, and the kit::Counters counters.
+#include <cstdint>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -500,17 +501,23 @@ TEST_CASE("list: destructor, pop_front, remove and clear free every node") {
     CHECK(TrackedItem::live == 0);
 }
 
-// ---------- counters (ListMetrics) ----------
+// ---------- counters (kit::Counters) ----------
+// deallocations is a structure-specific counter, kept in stats().extra["deallocations"]
+template <typename L>
+std::uint64_t deallocations(const L& l) {
+    auto it = l.stats().extra.find("deallocations");
+    return it == l.stats().extra.end() ? 0 : it->second;
+}
 
 TEST_CASE("list: counters count allocations and deallocations exactly") {
     List l;
     for (int i = 1; i <= 5; ++i) l.push_back(i);
-    CHECK(l.metrics().allocations == 5);
+    CHECK(l.stats().allocations == 5);
     l.pop_front();
     remove_value(l, 3);
-    CHECK(l.metrics().deallocations == 2);
+    CHECK(deallocations(l) == 2);
     l.clear();                              // 3 left
-    CHECK(l.metrics().deallocations == 5);
+    CHECK(deallocations(l) == 5);
 }
 
 TEST_CASE("list: erase visits exactly 1 node, wherever the element is (O(1))") {
@@ -519,19 +526,19 @@ TEST_CASE("list: erase visits exactly 1 node, wherever the element is (O(1))") {
     auto middle = l.begin(); ++middle; ++middle;          // the 3rd node
     auto last = l.end(); --last;
 
-    l.resetMetrics();
+    l.reset_stats();
     l.erase(middle);
-    CHECK(l.metrics().nodesVisited == 1);
-    CHECK(l.metrics().comparisons == 0);               // no searching at all
-    CHECK(l.metrics().deallocations == 1);
+    CHECK(l.stats().visits == 1);
+    CHECK(l.stats().comparisons == 0);               // no searching at all
+    CHECK(deallocations(l) == 1);
 
-    l.resetMetrics();
+    l.reset_stats();
     l.erase(last);
-    CHECK(l.metrics().nodesVisited == 1);
+    CHECK(l.stats().visits == 1);
 
-    l.resetMetrics();
+    l.reset_stats();
     l.erase(first);
-    CHECK(l.metrics().nodesVisited == 1);
+    CHECK(l.stats().visits == 1);
     CHECK(l.size() == 2);
 }
 
@@ -540,19 +547,19 @@ TEST_CASE("list: erasing from a long list costs the same as from a short one") {
     List big = make_list(10000);
     auto s_last = small.end(); --s_last;
     auto b_last = big.end(); --b_last;
-    small.resetMetrics();
-    big.resetMetrics();
+    small.reset_stats();
+    big.reset_stats();
     small.erase(s_last);
     big.erase(b_last);                                   // the last of 10,000
-    CHECK(small.metrics().nodesVisited == big.metrics().nodesVisited);
+    CHECK(small.stats().visits == big.stats().visits);
 }
 
-TEST_CASE("list: resetMetrics sets every counter to 0") {
+TEST_CASE("list: reset_stats sets every counter to 0") {
     List l = make_list(3);
     remove_value(l, 2);
-    l.resetMetrics();
-    CHECK(l.metrics().allocations == 0);
-    CHECK(l.metrics().deallocations == 0);
-    CHECK(l.metrics().nodesVisited == 0);
-    CHECK(l.metrics().comparisons == 0);
+    l.reset_stats();
+    CHECK(l.stats().allocations == 0);
+    CHECK(deallocations(l) == 0);
+    CHECK(l.stats().visits == 0);
+    CHECK(l.stats().comparisons == 0);
 }

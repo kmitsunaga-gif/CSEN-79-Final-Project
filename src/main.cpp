@@ -179,7 +179,7 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else
                 {
-                    std::cout << "ERROR bad command\n"
+                    std::cout << "ERROR bad command\n";
                 }
             }
             else
