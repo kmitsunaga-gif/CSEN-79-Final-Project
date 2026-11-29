@@ -21,9 +21,10 @@
 using namespace CSEN79_StockBook_team7;
 
 std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
+bool readPositive(std::istream& iss, size_t& value);
 
 template <typename Traits>
-int run(std::istream& input) {
+int run(std::istream& input, std::ostream& statsOut) {
     stock_book<Traits> book; //the order book, built from Traits' structures
     //general logic to read and execute commands
     std::string line;
@@ -38,6 +39,12 @@ int run(std::istream& input) {
             continue; //read the next line
         }
         
+        if (cmd[0] == '#') //comment line: skip, not numbered
+        {
+            continue;
+        }
+        ++command_num; //every other line is a numbered command, even if it is an error
+        
         if (cmd == "BUY")
         {
             std::string user, priceToken;
@@ -46,12 +53,11 @@ int run(std::istream& input) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call buyLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
                 {
-                    ++command_num;
                     book.buyLimit(user, id, qty, price, command_num); //BUY <user> <id> <qty> <price>
                 }
                 else
@@ -72,12 +78,11 @@ int run(std::istream& input) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call sellLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
                 {
-                    ++command_num;
                     book.sellLimit(user, id, qty, price, command_num); //SELL <user> <id> <qty> <price>
                 }
                 else
@@ -102,9 +107,8 @@ int run(std::istream& input) {
             //check pre-conditions to call buyMarket(): id and qty are positive integers
             if (cmd == "BUY")
             {
-                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
                 {
-                    ++command_num;
                     book.buyMarket(user, id, qty, command_num); //MARKET BUY <user> <id> <qty>
                 }
                 else
@@ -116,9 +120,8 @@ int run(std::istream& input) {
             {
                 //(iss >> dataType) checks if input data type matches as declared
                 //check pre-conditions to call sellMarket(): id and qty are positive integers
-                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
                 {
-                    ++command_num;
                     book.sellMarket(user, id, qty, command_num); //MARKET SELL <user> <id> <qty>
                 }
                 else
@@ -136,9 +139,8 @@ int run(std::istream& input) {
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call cancelOrder(): id is a positive integer
             Order::id_type id;
-            if((iss >> id) && (id > 0))
+            if(readPositive(iss, id))
             {
-                ++command_num;
                 book.cancelOrder(id, command_num); //CANCEL <id>
             }
             else
@@ -148,33 +150,36 @@ int run(std::istream& input) {
         }
         else if (cmd == "BOOK") //BOOK [depth]
         {
-            ++command_num;
-            size_t depth = 5;
-            iss >> depth; //depth = 5 if depth entered is a non-negative integer
-            //satisfies pre-conditions to call bookPrint(): depth is a positive integer
-            book.bookPrint(depth);
+            size_t depth = 5; //depth = 5 if no depth is entered
+            iss >> std::ws; //skip the spaces after BOOK
+            if(!iss.eof() && !readPositive(iss, depth)) //a depth was entered, but it is not a positive integer
+            {
+                std::cerr << "Error: depth should be positive. Command template: BOOK [depth]\n";
+            }
+            else
+            {
+                //satisfies pre-conditions to call bookPrint(): depth is a positive integer
+                book.bookPrint(depth);
+            }
         }
         else if(cmd == "HISTORY")
         {
             std::string user;
             if((iss >> user)) //HISTORY <user> [n]
             {
-                ++command_num;
                 size_t n;
-                if(iss >> n) //check pre-conditions to call historyPrint(): n is a positive integer
+                iss >> std::ws; //skip the spaces after the user
+                if(iss.eof()) //no n entered: print the whole history
                 {
-                    if(n > 0)
-                    {
-                        book.historyPrint(user, n);
-                    }
-                    else
-                    {
-                        std::cerr << "Error: n should be positive.\n";
-                    }
+                    book.historyPrint(user);
+                }
+                else if(readPositive(iss, n)) //check pre-conditions to call historyPrint(): n is a positive integer
+                {
+                    book.historyPrint(user, n);
                 }
                 else
                 {
-                    book.historyPrint(user);
+                    std::cerr << "Error: n should be positive.\n";
                 }
             }
             else
@@ -186,6 +191,7 @@ int run(std::istream& input) {
         {
             //TODO: Prints our custom diagnostic/benchmark counters
             //every line starts with "STATS"
+            statsOut << "STATS commands " << command_num << '\n';
         }
         else
         {
@@ -200,12 +206,17 @@ int main(int argc, const char * argv[])
 {
     std::string impl = "main"; //default: hand-built structures
     const char* fileName = nullptr; //no file given: read standard input
+    bool quiet = false; //--quiet: print only STATS lines
 
     //1. read the command-line arguments
     for (int i = 1; i < argc; ++i)
     {
         std::string arg = argv[i];
-        if (arg.rfind("--impl=", 0) == 0) //arg starts with --impl=
+        if (arg == "--quiet")
+        {
+            quiet = true;
+        }
+        else if (arg.rfind("--impl=", 0) == 0) //arg starts with --impl=
         {
             impl = arg.substr(7); //the part after "--impl=" (7 characters)
         }
@@ -229,20 +240,26 @@ int main(int argc, const char * argv[])
         input = &fileStream;
     }
 
+    std::ostream statsOut(std::cout.rdbuf()); //second pipe to the screen, for STATS
+    if (quiet)
+    {
+        std::cout.rdbuf(nullptr); //disconnect cout: all normal output is dropped
+    }
+    
     //3. run the book with the chosen structures
     if (impl == "main")
     {
-        return run<HandBuiltTraits>(*input); //AvlMap, doubly_linked_list, vector
+        return run<HandBuiltTraits>(*input, statsOut); //AvlMap, doubly_linked_list, vector
     }
     else if (impl == "alt")
     {
-        return run<StdTraits>(*input); //std::map, std::list, std::vector
+        return run<StdTraits>(*input, statsOut); //std::map, std::list, std::vector
     }
     else if (impl == "bst")
     {
-        return run<BstTraits>(*input);       //same as main, but price levels are an unbalanced BST
+        return run<BstTraits>(*input, statsOut);       //same as main, but price levels are an unbalanced BST
     }
-    std::cerr << "Error: --impl must be main or alt\n";
+    std::cerr << "Error: --impl must be main, alt or bst\n";
     return 1;
 }
 
@@ -315,4 +332,39 @@ std::pair<bool, long long> parsePriceToCents(const std::string& priceToken)
     }
     
     return {true, dollars * 100 + cents};
+}
+
+/*readPositive() is a helper function that
+ - reads the next word from iss and stores it in value as a size_t
+ - returns true if the word is a valid positive whole number, false otherwise
+ - invalid if:
+ 1) no word left to read (missing argument)
+ 2) any char in the word is not '0'..'9' (rejects "-5", "abc", "1.5")
+ 3) the number is too large to store in size_t
+ 4) the number is 0
+ - reads the word as text first, so a negative number is rejected instead of wrapping around to a huge size_t
+ */
+bool readPositive(std::istream& iss, size_t& value)
+{
+    std::string word;
+    if (!(iss >> word)) //nothing left to read
+    {
+        return false;
+    }
+    for (char c : word)
+    {
+        if (!std::isdigit(static_cast<unsigned char>(c))) //rejects "-5", "abc", "1.5"
+        {
+            return false;
+        }
+    }
+    try
+    {
+        value = std::stoull(word); //text to number
+    }
+    catch (const std::out_of_range&) //too large to store
+    {
+        return false;
+    }
+    return value > 0; //rejects 0
 }
