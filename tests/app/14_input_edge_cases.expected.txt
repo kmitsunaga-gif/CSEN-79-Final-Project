@@ -1,0 +1,10 @@
+ERROR bad command
+ERROR bad command
+ERROR bad command
+ERROR bad command
+ERROR bad command
+ERROR bad command
+ERROR bad command
+REST 4 100 50.00
+TRADE 4 5 100 50.00
+END

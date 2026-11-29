@@ -1,8 +1,8 @@
 // Tests for CSEN79_StockBook::doubly_linked_list (src/doubly_linked_list.h), the hand-built
 // linear structure: the FIFO line of orders at one price level.
 // Covers the PDF's required edge cases (empty, one element, duplicates, removing the first,
-// last and only element), FIFO order, iterators (including -- from end()), copying,
-// memory, and the ListMetrics counters.
+// last and only element), FIFO order, erase(iterator) (the O(1) unlink CANCEL uses),
+// iterators (including -- from end()), copying, memory, and the ListMetrics counters.
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -64,6 +64,20 @@ bool links_ok(const L& l) {
     return i == 0;                                           // reached every node going backward
 }
 
+// Finds the first node holding v and erases it. Returns false if v isn't in the list.
+// (The search is only for these tests: the order book keeps each order's iterator in its
+// ID map, so CANCEL calls erase directly without searching.)
+template <class L, class T>
+bool remove_value(L& l, const T& v) {
+    for (auto it = l.begin(); it != l.end(); ++it) {
+        if (*it == v) {
+            l.erase(it);
+            return true;
+        }
+    }
+    return false;
+}
+
 List make_list(int count) {           // 1, 2, ..., count
     List l;
     for (int i = 1; i <= count; ++i) l.push_back(i);
@@ -79,7 +93,7 @@ TEST_CASE("list: a new list is empty") {
     CHECK(l.empty());
     CHECK(l.size() == 0);
     CHECK(l.begin() == l.end());
-    CHECK_FALSE(l.remove(5));
+    CHECK_FALSE(remove_value(l, 5));
 }
 
 TEST_CASE("list: clear on an empty list is safe, twice") {
@@ -121,7 +135,7 @@ TEST_CASE("list: pop_front of the only element empties it") {
 TEST_CASE("list: remove the only element empties it") {
     List l;
     l.push_back(7);
-    CHECK(l.remove(7));
+    CHECK(remove_value(l, 7));
     CHECK(l.empty());
     l.push_back(8);
     CHECK(l.front() == 8);
@@ -185,31 +199,31 @@ TEST_CASE("list: remove") {
     int got[4];
 
     SUBCASE("the first element") {
-        CHECK(l.remove(1));
+        CHECK(remove_value(l, 1));
         REQUIRE(contents(l, got) == 3);
         CHECK(got[0] == 2);
         CHECK(l.front() == 2);
     }
     SUBCASE("a middle element keeps the others in order") {
-        CHECK(l.remove(3));
+        CHECK(remove_value(l, 3));
         REQUIRE(contents(l, got) == 3);
         CHECK(got[0] == 1);
         CHECK(got[1] == 2);
         CHECK(got[2] == 4);
     }
     SUBCASE("the last element, then push_back links to the new tail") {
-        CHECK(l.remove(4));
+        CHECK(remove_value(l, 4));
         l.push_back(5);
         REQUIRE(contents(l, got) == 4);
         CHECK(got[2] == 3);
         CHECK(got[3] == 5);
     }
     SUBCASE("a value that is not there") {
-        CHECK_FALSE(l.remove(99));
+        CHECK_FALSE(remove_value(l, 99));
         CHECK(l.size() == 4);
     }
     SUBCASE("every element, from the back") {
-        for (int v = 4; v >= 1; --v) CHECK(l.remove(v));
+        for (int v = 4; v >= 1; --v) CHECK(remove_value(l, v));
         CHECK(l.empty());
     }
 
@@ -221,7 +235,7 @@ TEST_CASE("list: remove takes only the first of duplicate values") {
     l.push_back(7);
     l.push_back(8);
     l.push_back(7);
-    CHECK(l.remove(7));
+    CHECK(remove_value(l, 7));
     int got[2];
     REQUIRE(contents(l, got) == 2);
     CHECK(got[0] == 8);
@@ -231,20 +245,20 @@ TEST_CASE("list: remove takes only the first of duplicate values") {
 TEST_CASE("list: size follows push, pop and remove") {
     List l = make_list(5);
     l.pop_front();
-    l.remove(3);
-    l.remove(99);                           // not there: size unchanged
+    remove_value(l, 3);
+    remove_value(l, 99);                           // not there: size unchanged
     CHECK(l.size() == 3);
 }
 
 TEST_CASE("list: holds Order* and removes by pointer, as a price level does") {
-    Order a(1, 50.00, 100, "ann");
-    Order b(2, 50.00, 200, "bob");
-    Order c(3, 50.00, 150, "carol");
+    Order a(1, 5000, 100, "ann");
+    Order b(2, 5000, 200, "bob");
+    Order c(3, 5000, 150, "carol");
     doubly_linked_list<Order*> level;
     level.push_back(&a);
     level.push_back(&b);
     level.push_back(&c);
-    CHECK(level.remove(&b));                // cancel the middle order
+    CHECK(remove_value(level, &b));                // cancel the middle order
     CHECK(level.front() == &a);             // oldest is still first
     level.pop_front();                      // a fills
     CHECK(level.front() == &c);
@@ -258,20 +272,20 @@ TEST_CASE("list: links stay correct after every kind of change") {
     CHECK(links_ok(l));                     // one node: it is both head and tail
     for (int v = 2; v <= 6; ++v) l.push_back(v);
     CHECK(links_ok(l));                     // 1 2 3 4 5 6
-    l.remove(1);
+    remove_value(l, 1);
     CHECK(links_ok(l));                     // head removed
-    l.remove(6);
+    remove_value(l, 6);
     CHECK(links_ok(l));                     // tail removed
-    l.remove(4);
+    remove_value(l, 4);
     CHECK(links_ok(l));                     // middle removed: 2 3 5
     l.pop_front();
     CHECK(links_ok(l));                     // 3 5
     l.push_back(7);
     CHECK(links_ok(l));                     // push after removals: 3 5 7
-    l.remove(5);
-    l.remove(3);
+    remove_value(l, 5);
+    remove_value(l, 3);
     CHECK(links_ok(l));                     // only 7 left
-    l.remove(7);
+    remove_value(l, 7);
     CHECK(links_ok(l));                     // only element removed: empty again
     CHECK(l.begin() == l.end());
     l.push_back(8);
@@ -280,23 +294,90 @@ TEST_CASE("list: links stay correct after every kind of change") {
 
 TEST_CASE("list: seller A cancels while seller B waits behind: B becomes the head") {
     // Two sell orders at $5.00 in one price level. A came first, so A is at the head.
-    Order a(1, 5.00, 100, "A");
-    Order b(2, 5.00, 100, "B");
+    Order a(1, 500, 100, "A");
+    Order b(2, 500, 100, "B");
     doubly_linked_list<Order*> level;
     level.push_back(&a);
     level.push_back(&b);
 
-    CHECK(level.remove(&a));                // CANCEL 1: remove the head
+    CHECK(remove_value(level, &a));                // CANCEL 1: remove the head
     CHECK(level.front() == &b);             // B is now first in line
     CHECK(level.size() == 1);
     CHECK(links_ok(level));                 // B is head and tail; its prev and next are nullptr
 
-    Order c(3, 5.00, 50, "C");
+    Order c(3, 500, 50, "C");
     level.push_back(&c);                    // a new seller joins behind B
     CHECK(links_ok(level));
     auto last = level.end();
     --last;
     CHECK(*last == &c);                     // the tail is C, reached through the prev links
+}
+
+// ---------- erase(iterator): the O(1) unlink used by CANCEL ----------
+
+TEST_CASE("list: erase returns the next position, or end() after the last element") {
+    List l = make_list(3);
+    auto it = l.begin();                     // 1
+    it = l.erase(it);
+    CHECK(*it == 2);
+    ++it;                                    // 3
+    it = l.erase(it);
+    CHECK(it == l.end());
+    CHECK(l.size() == 1);
+    CHECK(l.front() == 2);
+    CHECK(links_ok(l));
+}
+
+TEST_CASE("list: erase the head, a middle node, the tail and the only node") {
+    List l = make_list(4);                   // 1 2 3 4
+    int got[4];
+    SUBCASE("head") {
+        l.erase(l.begin());
+        REQUIRE(contents(l, got) == 3);
+        CHECK(got[0] == 2);
+    }
+    SUBCASE("middle") {
+        auto it = l.begin(); ++it; ++it;     // 3
+        l.erase(it);
+        REQUIRE(contents(l, got) == 3);
+        CHECK(got[1] == 2);
+        CHECK(got[2] == 4);
+    }
+    SUBCASE("tail, then push_back links to the new tail") {
+        auto it = l.end(); --it;
+        l.erase(it);
+        l.push_back(5);
+        REQUIRE(contents(l, got) == 4);
+        CHECK(got[2] == 3);
+        CHECK(got[3] == 5);
+    }
+    SUBCASE("every node, one at a time from the front") {
+        while (!l.empty()) l.erase(l.begin());
+        CHECK(l.size() == 0);
+        CHECK(l.begin() == l.end());
+        l.push_back(9);                      // usable again
+        CHECK(l.front() == 9);
+    }
+    CHECK(links_ok(l));
+}
+
+TEST_CASE("list: an iterator saved when an order rests still works later (how CANCEL finds it)") {
+    // The order book saves each order's iterator in its ID map when the order rests,
+    // then other orders arrive and leave before the CANCEL comes.
+    List l;
+    l.push_back(10);
+    l.push_back(20);
+    auto saved = l.end(); --saved;           // iterator to 20, saved at insert time
+    l.push_back(30);
+    l.push_back(40);
+    l.pop_front();                           // 10 fills
+    auto last = l.end(); --last;
+    l.erase(last);                           // 40 is cancelled
+    CHECK(*saved == 20);                     // the saved iterator still points at 20
+    l.erase(saved);                          // CANCEL 20 using the saved iterator
+    REQUIRE(l.size() == 1);
+    CHECK(l.front() == 30);
+    CHECK(links_ok(l));
 }
 
 // ---------- iterators ----------
@@ -342,7 +423,7 @@ TEST_CASE("list: -- from end() on a const list (const_iterator)") {
 
 TEST_CASE("list: -- from end() after removing the tail reaches the new tail") {
     List l = make_list(3);
-    l.remove(3);
+    remove_value(l, 3);
     auto it = l.end();
     --it;
     CHECK(*it == 2);
@@ -410,7 +491,7 @@ TEST_CASE("list: destructor, pop_front, remove and clear free every node") {
         for (int i = 0; i < 10; ++i) l.push_back(TrackedItem(i));
         CHECK(TrackedItem::live == 10);
         l.pop_front();
-        l.remove(TrackedItem(5));
+        remove_value(l, TrackedItem(5));
         CHECK(TrackedItem::live == 8);
         l.clear();
         CHECK(TrackedItem::live == 0);
@@ -426,32 +507,49 @@ TEST_CASE("list: counters count allocations and deallocations exactly") {
     for (int i = 1; i <= 5; ++i) l.push_back(i);
     CHECK(l.metrics().allocations == 5);
     l.pop_front();
-    l.remove(3);
+    remove_value(l, 3);
     CHECK(l.metrics().deallocations == 2);
     l.clear();                              // 3 left
     CHECK(l.metrics().deallocations == 5);
 }
 
-TEST_CASE("list: remove visits exactly the nodes up to the target") {
+TEST_CASE("list: erase visits exactly 1 node, wherever the element is (O(1))") {
     List l = make_list(5);
-    l.resetMetrics();
-    l.remove(3);                            // visits 1, 2, 3
-    CHECK(l.metrics().nodesVisited == 3);
-    CHECK(l.metrics().comparisons == 3);
+    auto first = l.begin();
+    auto middle = l.begin(); ++middle; ++middle;          // the 3rd node
+    auto last = l.end(); --last;
 
     l.resetMetrics();
-    l.remove(99);                           // not there: visits all 4 left
-    CHECK(l.metrics().nodesVisited == 4);
-    CHECK(l.metrics().comparisons == 4);
-
-    l.resetMetrics();
-    l.remove(1);                            // the front: 1 visit
+    l.erase(middle);
     CHECK(l.metrics().nodesVisited == 1);
+    CHECK(l.metrics().comparisons == 0);               // no searching at all
+    CHECK(l.metrics().deallocations == 1);
+
+    l.resetMetrics();
+    l.erase(last);
+    CHECK(l.metrics().nodesVisited == 1);
+
+    l.resetMetrics();
+    l.erase(first);
+    CHECK(l.metrics().nodesVisited == 1);
+    CHECK(l.size() == 2);
+}
+
+TEST_CASE("list: erasing from a long list costs the same as from a short one") {
+    List small = make_list(3);
+    List big = make_list(10000);
+    auto s_last = small.end(); --s_last;
+    auto b_last = big.end(); --b_last;
+    small.resetMetrics();
+    big.resetMetrics();
+    small.erase(s_last);
+    big.erase(b_last);                                   // the last of 10,000
+    CHECK(small.metrics().nodesVisited == big.metrics().nodesVisited);
 }
 
 TEST_CASE("list: resetMetrics sets every counter to 0") {
     List l = make_list(3);
-    l.remove(2);
+    remove_value(l, 2);
     l.resetMetrics();
     CHECK(l.metrics().allocations == 0);
     CHECK(l.metrics().deallocations == 0);

@@ -52,7 +52,7 @@ struct Lcg {
 
 TEST_CASE("AvlMap: an empty map") {
     AvlMap<int, int> m;
-    CHECK_FALSE(m.find(1));
+    CHECK(m.find(1) == m.end());
     CHECK(m.at(1) == nullptr);
     CHECK(m.first() == nullptr);
     CHECK_FALSE(m.erase(1));
@@ -66,20 +66,20 @@ TEST_CASE("AvlMap: an empty map") {
 TEST_CASE("AvlMap: one element") {
     AvlMap<int, int> m;
     m[5] = 50;
-    CHECK(m.find(5));
+    CHECK(m.find(5) != m.end());
     REQUIRE(m.at(5) != nullptr);
     CHECK(*m.at(5) == 50);
     REQUIRE(m.first() != nullptr);
     CHECK(m.first()->first == 5);
     CHECK(m.first()->second == 50);
-    CHECK_FALSE(m.find(4));
+    CHECK(m.find(4) == m.end());
     CHECK(m.check_invariants());
 }
 
 TEST_CASE("AvlMap: operator[] on a new key creates a default value") {
     AvlMap<int, int> m;
     CHECK(m[7] == 0);            // int() is 0
-    CHECK(m.find(7));
+    CHECK(m.find(7) != m.end());
 }
 
 // ---------- duplicates ----------
@@ -120,11 +120,11 @@ TEST_CASE("AvlMap: erase") {
     }
     SUBCASE("the last (largest) key") {
         CHECK(m.erase(7));
-        CHECK_FALSE(m.find(7));
+        CHECK(m.find(7) == m.end());
     }
     SUBCASE("the root (a node with two children)") {
         CHECK(m.erase(4));                                // 1..7 inserted in order: 4 is the root
-        CHECK_FALSE(m.find(4));
+        CHECK(m.find(4) == m.end());
     }
     SUBCASE("a key that is not there") {
         CHECK_FALSE(m.erase(99));
@@ -152,7 +152,7 @@ TEST_CASE("AvlMap: erase the only element") {
     AvlMap<int, int> m;
     m[5] = 50;
     CHECK(m.erase(5));
-    CHECK_FALSE(m.find(5));
+    CHECK(m.find(5) == m.end());
     CHECK(m.first() == nullptr);
     CHECK(m.check_invariants());
 }

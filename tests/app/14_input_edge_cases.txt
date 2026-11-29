@@ -1,0 +1,17 @@
+# Cases the format doc does not spell out. Team decisions (change the expected output if you decide otherwise):
+#  - extra words after a command are an error
+#  - BOOK 0 and HISTORY <user> 0 are errors (depth and n must be positive)
+#  - a price needs digits before the dot, and 1-2 digits after a dot
+#  - an id too large to store is an error
+#  - tabs and repeated spaces between words are fine
+#  - a user may trade with their own resting order
+BUY ann 1 100 50.00 extra
+CANCEL 1 2
+BOOK 0
+HISTORY ann 0
+BUY ann 2 100 50.
+BUY ann 3 100 .5
+BUY ann 99999999999999999999 100 50.00
+BUY	ann  4   100	50.00
+SELL ann 5 100 50.00
+BOOK

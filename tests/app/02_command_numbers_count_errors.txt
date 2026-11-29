@@ -1,0 +1,6 @@
+# Rule: every command is numbered, including ones that print an ERROR.
+FOO
+SELL ann 1 100 50.00
+SELL ann 2 0 50.00
+BUY bob 3 10 50.00
+HISTORY ann

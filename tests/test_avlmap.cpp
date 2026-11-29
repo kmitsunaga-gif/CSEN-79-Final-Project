@@ -10,8 +10,8 @@ TEST_CASE("AvlMap basic insert and invariants") {
         m[i] = i;                         // sorted input
         CHECK(m.check_invariants());
     }
-    CHECK(m.find(500));
+    CHECK(m.find(500) != m.end());
     CHECK(m.erase(500));
-    CHECK_FALSE(m.find(500));
+    CHECK(m.find(500) == m.end());
     CHECK(m.check_invariants());
 }

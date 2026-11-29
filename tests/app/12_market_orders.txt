@@ -1,0 +1,11 @@
+# Rule: market orders fill at any price, best first; leftovers print UNFILLED and never rest.
+SELL ann 1 10 50.00
+SELL bob 2 10 50.10
+MARKET BUY carol 3 15
+MARKET BUY dave 4 5
+MARKET BUY erin 5 10
+BUY fay 6 10 49.00
+MARKET SELL gus 7 25
+BOOK
+HISTORY carol
+HISTORY erin

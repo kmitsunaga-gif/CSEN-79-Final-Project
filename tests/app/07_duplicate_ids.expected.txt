@@ -1,0 +1,10 @@
+REST 1 100 50.00
+ERROR duplicate id 1
+TRADE 2 1 100 50.00
+ERROR duplicate id 2
+UNFILLED 3 10
+ERROR duplicate id 3
+REST 4 10 70.00
+CANCELLED 4 10
+ERROR duplicate id 4
+END

@@ -1,0 +1,13 @@
+# Rule: CANCEL prints the remaining qty, or ERROR unknown order if the order is not resting
+# (already cancelled, filled, a market order, or never existed). HISTORY records the cancel.
+SELL ann 1 100 50.00
+BUY bob 2 40 50.00
+CANCEL 1
+CANCEL 1
+SELL carol 3 10 51.00
+BUY dave 4 10 51.00
+CANCEL 3
+MARKET SELL erin 5 10
+CANCEL 5
+CANCEL 99
+HISTORY ann
