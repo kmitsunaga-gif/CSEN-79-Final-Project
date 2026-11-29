@@ -12,28 +12,13 @@
 #include <cassert>
 #include <iterator> //for bidirectional_iterator_tag
 
+#include "kit/counters.h"
 
 namespace CSEN79_StockBook_team7
 {
 
 template <typename T>
 class doubly_linked_list_node;
-
-struct ListMetrics //the counters
-{
-    size_t comparisons = 0; //counts how many times a node's stored value is compared against a search target
-    size_t nodesVisited = 0; //counts how many nodes are traversed during list operations
-    size_t allocations = 0; //counts how many heap nodes are allocated with "new"
-    size_t deallocations = 0; //counts how many heap nodes are freed with delete
-    
-    void reset()
-    {
-        comparisons = 0;
-        nodesVisited = 0;
-        allocations = 0;
-        deallocations = 0;
-    }
-};
 
 /*
  Doubly Linked List class template
@@ -237,13 +222,14 @@ public:
         friend class doubly_linked_list<T>;
     };
     
-    const ListMetrics& metrics() const
+    const kit::Counters& stats() const
     {
-        return metrics_;
+        return stats_;
     }
-    void resetMetrics() const
+    
+    void reset_stats()
     {
-        metrics_.reset();
+        stats_.reset();
     }
     
 private:
@@ -251,7 +237,7 @@ private:
     doubly_linked_list_node<T> * tail_ptr;
     size_type count;
     
-    mutable ListMetrics metrics_;
+    mutable kit::Counters stats_;
 };
 
 //implementations for doubly_linked_list
@@ -327,7 +313,7 @@ void doubly_linked_list<T>::push_back(const T& value)
 {
     //Precondition: value is a valid input
     doubly_linked_list_node<T> * temp = new doubly_linked_list_node<T>(value);
-    metrics_.allocations++;
+    KIT_COUNT(stats_, allocations);
     
     if(head_ptr == nullptr) //if empty
     {
@@ -356,7 +342,7 @@ void doubly_linked_list<T>::pop_front()
     if(head_ptr->next() == nullptr) //if it's the last node
     {
         delete head_ptr;
-        metrics_.deallocations++;
+        KIT_COUNT_EXTRA(stats_, "deallocations");
         
         head_ptr = nullptr;
         tail_ptr = nullptr;
@@ -367,7 +353,7 @@ void doubly_linked_list<T>::pop_front()
         doubly_linked_list_node<T> * temp = head_ptr;
         head_ptr = head_ptr->next();
         delete temp;
-        metrics_.deallocations++;
+        KIT_COUNT_EXTRA(stats_, "deallocations");
         
         count--;
         head_ptr->set_prev(nullptr);
@@ -395,7 +381,7 @@ typename doubly_linked_list<T>::iterator doubly_linked_list<T>::erase(iterator i
     assert(it.owner == this);
     
     doubly_linked_list_node<T>* target = it.current; //target node to unlink and deallocate
-    metrics_.nodesVisited++;
+    KIT_COUNT(stats_, visits);
     iterator nextIt(target->next(), this); //save iterator to successor before deleting target
     
     //relink predecessor or advance head_ptr if erasing the first node
@@ -419,7 +405,7 @@ typename doubly_linked_list<T>::iterator doubly_linked_list<T>::erase(iterator i
     }
     
     delete target; //deallocate target node
-    metrics_.deallocations++;
+    KIT_COUNT_EXTRA(stats_, "deallocations");
     count--;
     
     return nextIt;
@@ -439,7 +425,7 @@ void doubly_linked_list<T>::clear()
         doubly_linked_list_node<T> * temp = head_ptr;
         head_ptr = head_ptr->next();
         delete temp;
-        metrics_.deallocations++;
+        KIT_COUNT_EXTRA(stats_, "deallocations");
     }
     
     head_ptr = nullptr;
