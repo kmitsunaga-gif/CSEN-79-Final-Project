@@ -13,11 +13,15 @@
 #include <fstream> //for file (read & write) operations
 #include <cstddef>
 #include <string>
+#include <utility> //for std::pair
+#include <cctype> //for std::isdigit
+#include <climits> //for std::out_of_range
+#include <stdexcept> //for LLONG_MAX
 
 using namespace CSEN79_StockBook_team7;
 
-//stock_book<HandBuiltTraits> book;
-stock_book<StdTraits> book;
+stock_book<StdTraits> book; //toggle: HandBuiltTraits OR StdTraits
+std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
 
 int main(int argc, const char * argv[])
 {
@@ -52,15 +56,24 @@ int main(int argc, const char * argv[])
         
         if (cmd == "BUY")
         {
-            std::string user;
+            std::string user, priceToken;
             Order::id_type id;
             Order::size_type qty;
-            double price;
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> price)) //BUY <user> <id> <qty> <price>
+            
+            //(iss >> dataType) checks if input data type matches as declared
+            //check pre-conditions to call buyLimit(): id and qty are positive integers; price is a positive long long
+            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
             {
-                ++command_num;
-                //call buyLimit()
-                book.buyLimit(user, id, qty, price, command_num);
+                auto [validPrice, price] = parsePriceToCents(priceToken);
+                if((validPrice) && (price > 0))//if price is a positive long long
+                {
+                    ++command_num;
+                    book.buyLimit(user, id, qty, price, command_num); //BUY <user> <id> <qty> <price>
+                }
+                else
+                {
+                    std::cerr << "Error: price entered should be positive, and end with .00 if there is no decimal part.\n"; //cerr ensures printing error message
+                }
             }
             else
             {
@@ -69,15 +82,24 @@ int main(int argc, const char * argv[])
         }
         else if (cmd == "SELL")
         {
-            std::string user;
+            std::string user, priceToken;
             Order::id_type id;
             Order::size_type qty;
-            double price;
-            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> price)) //SELL <user> <id> <qty> <price>
+            
+            //(iss >> dataType) checks if input data type matches as declared
+            //check pre-conditions to call sellLimit(): id and qty are positive integers; price is a positive long long
+            if ((iss >> user) && (iss >> id) && (iss >> qty) && (iss >> priceToken) && (id > 0) && (qty > 0))
             {
-                ++command_num;
-                //call sellLimit()
-                book.sellLimit(user, id, qty, price, command_num);
+                auto [validPrice, price] = parsePriceToCents(priceToken);
+                if((validPrice) && (price > 0))//if price is a positive long long
+                {
+                    ++command_num;
+                    book.sellLimit(user, id, qty, price, command_num); //SELL <user> <id> <qty> <price>
+                }
+                else
+                {
+                    std::cerr << "Error: price entered should be positive, and end with .00 if there is no decimal part.\n"; //cerr ensures printing error message
+                }
             }
             else
             {
@@ -91,13 +113,15 @@ int main(int argc, const char * argv[])
             std::string user;
             Order::id_type id;
             Order::size_type qty;
+            
+            //(iss >> dataType) checks if input data type matches as declared
+            //check pre-conditions to call buyMarket(): id and qty are positive integers
             if (cmd == "BUY")
             {
-                if ((iss >> user) && (iss >> id) && (iss >> qty)) //MARKET BUY <user> <id> <qty>
+                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
                 {
                     ++command_num;
-                    //call buyMarket()
-                    book.buyMarket(user, id, qty, command_num);
+                    book.buyMarket(user, id, qty, command_num); //MARKET BUY <user> <id> <qty>
                 }
                 else
                 {
@@ -106,11 +130,12 @@ int main(int argc, const char * argv[])
             }
             else if (cmd == "SELL")
             {
-                if ((iss >> user) && (iss >> id) && (iss >> qty)) //MARKET SELL <user> <id> <qty>
+                //(iss >> dataType) checks if input data type matches as declared
+                //check pre-conditions to call sellMarket(): id and qty are positive integers
+                if ((iss >> user) && (iss >> id) && (iss >> qty) && (id > 0) && (qty > 0))
                 {
                     ++command_num;
-                    //call sellMarket()
-                    book.sellMarket(user, id, qty, command_num);
+                    book.sellMarket(user, id, qty, command_num); //MARKET SELL <user> <id> <qty>
                 }
                 else
                 {
@@ -124,12 +149,13 @@ int main(int argc, const char * argv[])
         }
         else if (cmd == "CANCEL")
         {
+            //(iss >> dataType) checks if input data type matches as declared
+            //check pre-conditions to call cancelOrder(): id is a positive integer
             Order::id_type id;
-            if(iss >> id) //CANCEL <id>
+            if((iss >> id) && (id > 0))
             {
                 ++command_num;
-                //call cancelOrder()
-                book.cancelOrder(id, command_num);
+                book.cancelOrder(id, command_num); //CANCEL <id>
             }
             else
             {
@@ -140,7 +166,8 @@ int main(int argc, const char * argv[])
         {
             ++command_num;
             size_t depth = 5;
-            iss >> depth;
+            iss >> depth; //depth = 5 if depth entered is a non-negative integer
+            //satisfies pre-conditions to call bookPrint(): depth is a positive integer
             book.bookPrint(depth);
         }
         else if(cmd == "HISTORY")
@@ -150,9 +177,16 @@ int main(int argc, const char * argv[])
             {
                 ++command_num;
                 size_t n;
-                if(iss >> n)
+                if(iss >> n) //check pre-conditions to call historyPrint(): n is a positive integer
                 {
-                    book.historyPrint(user, n);
+                    if(n > 0)
+                    {
+                        book.historyPrint(user, n);
+                    }
+                    else
+                    {
+                        std::cerr << "Error: n should be positive.\n";
+                    }
                 }
                 else
                 {
@@ -177,4 +211,75 @@ int main(int argc, const char * argv[])
     
     //main function ends with automatically calling stock_book deconstructor to free all heap memory allocated
     return 0;
+}
+
+/*parsePriceToCents() is a helper function that
+ - returns a pair <bool, long long>, where first indicates whether the input is valid and second holds the converted price in cents
+ - invalid if:
+ 1) empty or dot-only token
+ 2) more than one dot
+ 3) any char in priceToken is not '0'..'9'
+ 4) no dot (price entered should end with .00 if there is no decimal part)
+ 5) no integer part or decimal part not exactly two digits
+ - parses a string priceToken into whole cents (long long) without using floating-point arithmetic
+ */
+std::pair<bool, long long> parsePriceToCents(const std::string& priceToken)
+{
+    if (priceToken.empty() || priceToken == ".") //invalid if empty or dot-only token
+    {
+        return {false, 0};
+    }
+    
+    auto dotIt = priceToken.end(); //track position of dot
+    for (auto it = priceToken.begin(); it != priceToken.end(); ++it)
+    {
+        if (*it == '.')
+        {
+            if (dotIt != priceToken.end()) //invalid if more than one dot
+            {
+                return {false, 0};
+            }
+            dotIt = it;
+        }
+        else if (!std::isdigit(static_cast<unsigned char>(*it))) //invalid if any char in priceToken is not '0'..'9'
+        {
+            return {false, 0};
+        }
+    }
+    
+    if (dotIt == priceToken.end()) //invalid if no dot (price entered should end with .00 if there is no decimal part)
+    {
+        return {false, 0};
+    }
+    
+    //split into whole and fraction
+    std::string whole(priceToken.begin(), dotIt);
+    std::string frac(dotIt + 1, priceToken.end());
+    
+    if ((frac.size() != 2) || (whole.size() == 0)) //invalid if no integer part or decimal part not exactly two digits
+    {
+        return {false, 0};
+    }
+    
+    //convert whole (string) to dollars (long long)
+    long long dollars = 0;
+    try
+    {
+        dollars = std::stoll(whole);
+    }
+    catch (const std::out_of_range&)
+    {
+        return {false, 0};
+    }
+    
+    //convert frac (string) to cents (long long)
+    long long cents = (frac[0] - '0') * 10 + (frac[1] - '0');
+    
+    // Guard against overflow when converting dollars * 100 + cents
+    if (dollars > (LLONG_MAX - cents) / 100)
+    {
+        return {false, 0};
+    }
+    
+    return {true, dollars * 100 + cents};
 }
