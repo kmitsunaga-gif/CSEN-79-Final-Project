@@ -1,4 +1,5 @@
 //AvlMap.h
+//If Balanced is set to true, it behaves like an AVL tree. If Balanced is set to false, it behaves like a standard BST.
 #pragma once
 
 #include <algorithm>
@@ -67,7 +68,7 @@ namespace CSEN79_StockBook_team7 {
         int height_field;   // a leaf has height 1; a null pointer counts as 0
     };
 
-    template <class Key, class Value, class Compare = std::less<Key>>
+    template <class Key, class Value, class Compare = std::less<Key>, bool Balanced = true>
     class AvlMap {
         using Node = binary_tree_node<Key, Value>;
         public:
@@ -151,7 +152,11 @@ namespace CSEN79_StockBook_team7 {
 
             bool erase(const Key& key) {
                 bool erased = false;
-                root = eraseNode(root, key, erased);
+                // root = eraseNode(root, key, erased);
+                if (Balanced)
+                    root = eraseNode(root, key, erased);
+                else
+                    eraseBst(key, erased);
                 if(erased) 
                     --count;
                 return erased;
@@ -323,6 +328,8 @@ namespace CSEN79_StockBook_team7 {
             }
 
             Node* find_or_create(const Key& key, bool* created = nullptr) {
+                if (!Balanced)
+                    return findOrCreateBst(key, created);
                 // Easy case: find an existing user, needs no rebalancing.
                 Node* cursor = root;
                 while(cursor != nullptr) {
@@ -342,10 +349,17 @@ namespace CSEN79_StockBook_team7 {
             }
             
             void mapClear( Node* node) {
-                if(node != nullptr) {
-                    mapClear(node->left());
-                    mapClear(node->right());
-                    delete node;
+                while(node != nullptr) {
+                    if(node->left() == nullptr) {
+                        Node* next = node->right();
+                        delete node;
+                        node = next;
+                    } else {                                // rotate the left child up
+                        Node* l = node->left();
+                        node->set_left(l->right());
+                        l->set_right(node);
+                        node = l;
+                    }
                 }
             }
 
@@ -374,10 +388,11 @@ namespace CSEN79_StockBook_team7 {
                 if(rh < 0) return -1;
 
                 //check AVL balance factor (must have -1 <= balance factor <= 1)
-                if(std::abs(lh - rh) > 1) return -1;
+                if(Balanced && std::abs(lh - rh) > 1) return -1;
 
                 //check that the height of this subtree matches the one stored. 
                 int h = 1 + std::max(lh, rh);
+                if(!Balanced) return h;                  // BST nodes don't maintain heights
                 return node->height() == h ? h : -1;
             }
 
@@ -411,6 +426,54 @@ namespace CSEN79_StockBook_team7 {
                     else                         cur = cur->right();
                 }
                 return succ;
+            }
+
+            // Plain BST insert: walk down, attach at the first empty link. No heights, no rotations.
+            Node* findOrCreateBst(const Key& key, bool* created) {
+                Node** link = &root;
+                while(*link != nullptr) {
+                    KIT_COUNT(stats_, visits);
+                    if(less(key, (*link)->getKey()))       link = &(*link)->left();
+                    else if(less((*link)->getKey(), key))  link = &(*link)->right();
+                    else {
+                        if(created) *created = false;
+                        return *link;
+                    }
+                }
+                if(created) *created = true;
+                *link = new Node(key);
+                ++count;
+                KIT_COUNT(stats_, allocations);
+                return *link;
+            }
+
+            // Plain BST erase. Same successor relink as the AVL version, so Value pointers stay valid.
+            void eraseBst(const Key& key, bool& erased) {
+                Node** link = &root;
+                while(*link != nullptr) {
+                    KIT_COUNT(stats_, visits);
+                    if(less(key, (*link)->getKey()))       link = &(*link)->left();
+                    else if(less((*link)->getKey(), key))  link = &(*link)->right();
+                    else break;
+                }
+                Node* node = *link;
+                if(node == nullptr) return;
+                erased = true;
+                if(node->left() == nullptr)       *link = node->right();
+                else if(node->right() == nullptr) *link = node->left();
+                else {
+                    Node** sl = &node->right();            // find the in-order successor
+                    while((*sl)->left() != nullptr) {
+                        KIT_COUNT(stats_, visits);
+                        sl = &(*sl)->left();
+                    }
+                    Node* succ = *sl;
+                    *sl = succ->right();                   // detach it
+                    succ->set_left(node->left());
+                    succ->set_right(node->right());
+                    *link = succ;
+                }
+                delete node;
             }
     };
 }
