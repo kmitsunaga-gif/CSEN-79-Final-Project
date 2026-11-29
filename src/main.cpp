@@ -22,6 +22,7 @@ using namespace CSEN79_StockBook_team7;
 
 std::pair<bool, long long> parsePriceToCents(const std::string& priceToken);
 bool readPositive(std::istream& iss, size_t& value);
+bool extraTokens(std::istream& iss);
 
 template <typename Traits>
 int run(std::istream& input, std::ostream& statsOut) {
@@ -53,7 +54,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call buyLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken) && !extraTokens(iss))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
@@ -78,7 +79,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call sellLimit(): id and qty are positive integers; price is a positive long long
-            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken))
+            if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && (iss >> priceToken) && !extraTokens(iss))
             {
                 auto [validPrice, price] = parsePriceToCents(priceToken);
                 if((validPrice) && (price > 0))//if price is a positive long long
@@ -107,7 +108,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             //check pre-conditions to call buyMarket(): id and qty are positive integers
             if (cmd == "BUY")
             {
-                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && !extraTokens(iss))
                 {
                     book.buyMarket(user, id, qty, command_num); //MARKET BUY <user> <id> <qty>
                 }
@@ -120,7 +121,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             {
                 //(iss >> dataType) checks if input data type matches as declared
                 //check pre-conditions to call sellMarket(): id and qty are positive integers
-                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty))
+                if ((iss >> user) && readPositive(iss, id) && readPositive(iss, qty) && !extraTokens(iss))
                 {
                     book.sellMarket(user, id, qty, command_num); //MARKET SELL <user> <id> <qty>
                 }
@@ -139,7 +140,7 @@ int run(std::istream& input, std::ostream& statsOut) {
             //(iss >> dataType) checks if input data type matches as declared
             //check pre-conditions to call cancelOrder(): id is a positive integer
             Order::id_type id;
-            if(readPositive(iss, id))
+            if(readPositive(iss, id) && !extraTokens(iss))
             {
                 book.cancelOrder(id, command_num); //CANCEL <id>
             }
@@ -152,9 +153,9 @@ int run(std::istream& input, std::ostream& statsOut) {
         {
             size_t depth = 5; //depth = 5 if no depth is entered
             iss >> std::ws; //skip the spaces after BOOK
-            if(!iss.eof() && !readPositive(iss, depth)) //a depth was entered, but it is not a positive integer
+            if(!iss.eof() && (!readPositive(iss, depth) || extraTokens(iss))) //a depth was entered, but it is not a positive integer
             {
-                std::cerr << "Error: depth should be positive. Command template: BOOK [depth]\n";
+                std::cout << "ERROR bad command\n";
             }
             else
             {
@@ -175,7 +176,8 @@ int run(std::istream& input, std::ostream& statsOut) {
                 }
                 else if(readPositive(iss, n)) //check pre-conditions to call historyPrint(): n is a positive integer
                 {
-                    book.historyPrint(user, n);
+                    if(!extraTokens(iss))
+                        book.historyPrint(user, n);
                 }
                 else
                 {
@@ -190,9 +192,15 @@ int run(std::istream& input, std::ostream& statsOut) {
         }
         else if(cmd == "STATS")
         {
-            //TODO: Prints our custom diagnostic/benchmark counters
-            //every line starts with "STATS"
-            statsOut << "STATS commands " << command_num << '\n';
+            if (extraTokens(iss))
+            {
+                std::cout << "ERROR bad command\n";
+            }
+            else
+            {
+                statsOut << "STATS commands " << command_num << '\n';
+                book.statsPrint(statsOut);
+            }
         }
         else
         {
@@ -200,6 +208,10 @@ int run(std::istream& input, std::ostream& statsOut) {
         }
     }
     return 0;
+}
+
+bool extraTokens(std::istream& iss) { 
+    std::string x; return static_cast<bool>(iss >> x); 
 }
     
 
@@ -223,6 +235,10 @@ int main(int argc, const char * argv[])
         }
         else
         {
+            if (arg.rfind("--", 0) == 0) {
+                std::cout << "ERROR bad command\n";
+                return 1;
+            }
             fileName = argv[i]; //anything else is the command file
         }
     }
@@ -274,64 +290,83 @@ int main(int argc, const char * argv[])
  5) no integer part or decimal part not exactly two digits
  - parses a string priceToken into whole cents (long long) without using floating-point arithmetic
  */
-std::pair<bool, long long> parsePriceToCents(const std::string& priceToken)
+// std::pair<bool, long long> parsePriceToCents(const std::string& priceToken)
+// {
+//     if (priceToken.empty() || priceToken == ".") //invalid if empty or dot-only token
+//     {
+//         return {false, 0};
+//     }
+    
+//     auto dotIt = priceToken.end(); //track position of dot
+//     for (auto it = priceToken.begin(); it != priceToken.end(); ++it)
+//     {
+//         if (*it == '.')
+//         {
+//             if (dotIt != priceToken.end()) //invalid if more than one dot
+//             {
+//                 return {false, 0};
+//             }
+//             dotIt = it;
+//         }
+//         else if (!std::isdigit(static_cast<unsigned char>(*it))) //invalid if any char in priceToken is not '0'..'9'
+//         {
+//             return {false, 0};
+//         }
+//     }
+    
+//     if (dotIt == priceToken.end()) //invalid if no dot (price entered should end with .00 if there is no decimal part)
+//     {
+//         return {false, 0};
+//     }
+    
+//     //split into whole and fraction
+//     std::string whole(priceToken.begin(), dotIt);
+//     std::string frac(dotIt + 1, priceToken.end());
+    
+//     if ((frac.size() != 2) || (whole.size() == 0)) //invalid if no integer part or decimal part not exactly two digits
+//     {
+//         return {false, 0};
+//     }
+    
+//     //convert whole (string) to dollars (long long)
+//     long long dollars = 0;
+//     try
+//     {
+//         dollars = std::stoll(whole);
+//     }
+//     catch (const std::out_of_range&)
+//     {
+//         return {false, 0};
+//     }
+    
+//     //convert frac (string) to cents (long long)
+//     long long cents = (frac[0] - '0') * 10 + (frac[1] - '0');
+    
+//     // Guard against overflow when converting dollars * 100 + cents
+//     if (dollars > (LLONG_MAX - cents) / 100)
+//     {
+//         return {false, 0};
+//     }
+    
+//     return {true, dollars * 100 + cents};
+// }
+
+std::pair<bool, long long> parsePriceToCents(const std::string& s)
 {
-    if (priceToken.empty() || priceToken == ".") //invalid if empty or dot-only token
-    {
-        return {false, 0};
-    }
-    
-    auto dotIt = priceToken.end(); //track position of dot
-    for (auto it = priceToken.begin(); it != priceToken.end(); ++it)
-    {
-        if (*it == '.')
-        {
-            if (dotIt != priceToken.end()) //invalid if more than one dot
-            {
-                return {false, 0};
-            }
-            dotIt = it;
-        }
-        else if (!std::isdigit(static_cast<unsigned char>(*it))) //invalid if any char in priceToken is not '0'..'9'
-        {
-            return {false, 0};
-        }
-    }
-    
-    if (dotIt == priceToken.end()) //invalid if no dot (price entered should end with .00 if there is no decimal part)
-    {
-        return {false, 0};
-    }
-    
-    //split into whole and fraction
-    std::string whole(priceToken.begin(), dotIt);
-    std::string frac(dotIt + 1, priceToken.end());
-    
-    if ((frac.size() != 2) || (whole.size() == 0)) //invalid if no integer part or decimal part not exactly two digits
-    {
-        return {false, 0};
-    }
-    
-    //convert whole (string) to dollars (long long)
+    std::size_t dot = s.find('.');
+    std::string whole = s.substr(0, dot);
+    std::string frac = (dot == std::string::npos) ? "" : s.substr(dot + 1);
+    if (whole.empty() || frac.size() > 2) return {false, 0};
+    if (dot != std::string::npos && frac.empty()) return {false, 0};    // "50." is invalid
+    for (char c : whole) if (!std::isdigit(static_cast<unsigned char>(c))) return {false, 0};
+    for (char c : frac)  if (!std::isdigit(static_cast<unsigned char>(c))) return {false, 0};
+    while (frac.size() < 2) frac += '0';                                 // "1" -> "10"
+
     long long dollars = 0;
-    try
-    {
-        dollars = std::stoll(whole);
-    }
-    catch (const std::out_of_range&)
-    {
-        return {false, 0};
-    }
-    
-    //convert frac (string) to cents (long long)
+    try { dollars = std::stoll(whole); }
+    catch (const std::out_of_range&) { return {false, 0}; }
     long long cents = (frac[0] - '0') * 10 + (frac[1] - '0');
-    
-    // Guard against overflow when converting dollars * 100 + cents
-    if (dollars > (LLONG_MAX - cents) / 100)
-    {
-        return {false, 0};
-    }
-    
+    if (dollars > (LLONG_MAX - cents) / 100) return {false, 0};
     return {true, dollars * 100 + cents};
 }
 
