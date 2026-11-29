@@ -108,6 +108,7 @@ public:
         
         iterator& operator--() // Prefix --
         {
+            KIT_COUNT(stats_, visits);
             if(current == nullptr) //if at end()
             {
                 current = owner -> tail_ptr;
@@ -121,6 +122,7 @@ public:
         
         iterator operator--(int) // Postfix --
         {
+            KIT_COUNT(stats_, visits);
             iterator original(*this);
             if(current == nullptr) //if at end()
             {
@@ -199,12 +201,14 @@ public:
         
         const_iterator& operator--() // Prefix --
         {
+            KIT_COUNT(stats_, visits);
             current = (current == nullptr) ? owner->tail_ptr : current->prev();
             return *this;
         }
         
         const_iterator operator--(int) // Postfix --
         {
+            KIT_COUNT(stats_, visits);
             const_iterator original(*this);
             current = (current == nullptr) ? owner->tail_ptr : current->prev(); //from end(), go to the last node
             return original;
