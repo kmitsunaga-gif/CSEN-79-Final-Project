@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "kit/bench.h"     // Benchmark helpers (median_ns, CsvWriter, BenchRow)
+#include "bench.h"    // Benchmark helpers (median_ns, CsvWriter, BenchRow)
 #include "kit/counters.h"  // Performance counter struct used by BenchRow
 #include "vector.h"
 
