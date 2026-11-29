@@ -1,0 +1,7 @@
+# Rule: each BOOK level shows the total remaining qty and the number of orders at that price.
+SELL ann 1 100 50.00
+SELL bob 2 200 50.00
+SELL carol 3 50 50.10
+BUY dave 4 30 50.00
+CANCEL 2
+BOOK

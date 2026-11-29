@@ -1,0 +1,10 @@
+# Rule: HISTORY lists a user's events oldest first, then END; with n, only the last n.
+SELL ann 1 100 50.00
+BUY bob 2 30 50.00
+BUY bob 3 30 49.00
+CANCEL 3
+HISTORY bob
+HISTORY bob 2
+HISTORY bob 10
+HISTORY nobody
+HISTORY nobody 3

@@ -1,0 +1,11 @@
+# Rule: ids are unique across all orders, including filled, market, and cancelled ones.
+SELL ann 1 100 50.00
+SELL bob 1 50 51.00
+BUY carol 2 100 50.00
+SELL dave 2 10 60.00
+MARKET BUY erin 3 10
+BUY frank 3 10 40.00
+SELL gina 4 10 70.00
+CANCEL 4
+SELL hal 4 10 70.00
+BOOK

@@ -32,7 +32,7 @@ TEST_CASE("TailForwardList: a new list is empty") {
 }
 
 TEST_CASE("TailForwardList: push_back one event") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     h.push_back({&o, historyTag{'b', 1}});
     CHECK_FALSE(h.empty());
@@ -43,7 +43,7 @@ TEST_CASE("TailForwardList: push_back one event") {
 }
 
 TEST_CASE("TailForwardList: push_back keeps events oldest first") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     for (std::size_t i = 1; i <= 5; ++i) h.push_back({&o, historyTag{'f', i}});
     std::size_t got[5];
@@ -54,7 +54,7 @@ TEST_CASE("TailForwardList: push_back keeps events oldest first") {
 }
 
 TEST_CASE("TailForwardList: push_front onto an empty list, then push_back") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     h.push_front({&o, historyTag{'b', 1}});
     h.push_back({&o, historyTag{'f', 2}});
@@ -65,7 +65,7 @@ TEST_CASE("TailForwardList: push_front onto an empty list, then push_back") {
 }
 
 TEST_CASE("TailForwardList: push_front adds at the start and push_back still adds at the end") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     h.push_back({&o, historyTag{'b', 2}});
     h.push_front({&o, historyTag{'b', 1}});   // new first element; the tail must not move
@@ -80,7 +80,7 @@ TEST_CASE("TailForwardList: push_front adds at the start and push_back still add
 }
 
 TEST_CASE("TailForwardList: stores the history tag's action letters unchanged") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     const char actions[4] = {'b', 's', 'f', 'u'};
     for (std::size_t i = 0; i < 4; ++i) h.push_back({&o, historyTag{actions[i], i + 1}});
@@ -89,7 +89,7 @@ TEST_CASE("TailForwardList: stores the history tag's action letters unchanged") 
 }
 
 TEST_CASE("TailForwardList: many events") {
-    Order o(1, 50.00, 100, "ann");
+    Order o(1, 5000, 100, "ann");
     History h;
     for (std::size_t i = 1; i <= 10000; ++i) h.push_back({&o, historyTag{'f', i}});
     CHECK(h.count == 10000);

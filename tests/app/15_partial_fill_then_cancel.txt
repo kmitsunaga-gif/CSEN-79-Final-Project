@@ -1,0 +1,8 @@
+# 60 of 100 shares fill, the rest is cancelled; the id stays used.
+SELL ann 1 100 50.00
+BUY bob 2 60 50.00
+CANCEL 1
+CANCEL 1
+SELL carol 1 10 51.00
+BOOK
+HISTORY ann

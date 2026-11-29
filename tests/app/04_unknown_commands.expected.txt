@@ -1,0 +1,4 @@
+ERROR unknown command
+ERROR unknown command
+ERROR unknown command
+END

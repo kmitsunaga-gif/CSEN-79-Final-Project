@@ -1,0 +1,18 @@
+# Rule: BOOK shows up to depth levels per side (default 5): asks lowest first, then bids highest first.
+SELL a 1 10 50.10
+SELL a 2 10 50.20
+SELL a 3 10 50.30
+SELL a 4 10 50.40
+SELL a 5 10 50.50
+SELL a 6 10 50.60
+SELL a 7 10 50.70
+BUY b 8 10 50.00
+BUY b 9 10 49.90
+BUY b 10 10 49.80
+BUY b 11 10 49.70
+BUY b 12 10 49.60
+BUY b 13 10 49.50
+BUY b 14 10 49.40
+BOOK
+BOOK 2
+BOOK 10

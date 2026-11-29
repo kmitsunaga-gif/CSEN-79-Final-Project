@@ -1,0 +1,11 @@
+# Rule: best price first; at the same price, the order that rested first fills first.
+# Two people sell at $5.00. ann was first, so she gets the sale.
+SELL ann 1 100 5.00
+SELL bob 2 100 5.00
+BUY carol 3 100 5.00
+BOOK
+# A better price beats an earlier order: eve (4.90) fills before bob (5.00) and dan (5.10).
+SELL dan 4 100 5.10
+SELL eve 5 100 4.90
+BUY fay 6 150 5.10
+BOOK

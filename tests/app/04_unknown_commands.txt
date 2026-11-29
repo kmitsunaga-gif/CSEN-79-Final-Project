@@ -1,0 +1,5 @@
+# Rule: a command the app does not know prints ERROR unknown command (commands are uppercase).
+FOO
+buy ann 1 10 50.00
+CANCELL 1
+BOOK

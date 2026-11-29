@@ -1,0 +1,2 @@
+ERROR bad command
+REST 2 100 50.12

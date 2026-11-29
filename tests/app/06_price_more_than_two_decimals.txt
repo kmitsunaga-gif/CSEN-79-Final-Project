@@ -1,0 +1,3 @@
+# Rule: prices have at most two decimal places.
+BUY ann 1 100 50.123
+BUY ann 2 100 50.12

@@ -1,0 +1,7 @@
+# Rule: 50, 50.1 and 50.10 are all valid, always print with two decimals,
+# and 50.1 and 50.10 are the same price level.
+SELL ann 1 10 50
+SELL bob 2 10 50.1
+SELL carol 3 10 50.10
+BUY dave 4 5 7.5
+BOOK
