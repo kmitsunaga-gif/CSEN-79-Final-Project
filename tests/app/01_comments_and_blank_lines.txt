@@ -1,0 +1,7 @@
+# Rule: blank lines and lines starting with # are skipped and are not numbered.
+
+   
+SELL ann 1 100 50.00
+# another comment
+BUY bob 2 40 50.00
+HISTORY ann

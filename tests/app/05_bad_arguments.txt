@@ -1,0 +1,21 @@
+# Rule: a known command with missing or invalid arguments prints ERROR bad command and changes nothing.
+BUY
+BUY ann
+BUY ann 1 100
+BUY ann 1 0 50.00
+BUY ann 1 -5 50.00
+BUY ann 1 100 0
+BUY ann 1 100 -1.00
+BUY ann x 100 50.00
+BUY ann 0 100 50.00
+SELL ann 1 100 abc
+MARKET
+MARKET BUY ann 1
+MARKET HOLD ann 1 100
+MARKET BUY ann 1 0
+CANCEL
+CANCEL abc
+HISTORY
+BOOK abc
+BOOK
+HISTORY ann
