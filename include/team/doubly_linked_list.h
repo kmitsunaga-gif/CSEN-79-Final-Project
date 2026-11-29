@@ -93,12 +93,14 @@ public:
         
         iterator& operator++() // Prefix ++
         {
+            KIT_COUNT(stats_, visits);
             current = current->next();
             return *this;
         }
         
         iterator operator++(int) // Postfix ++
         {
+            KIT_COUNT(stats_, visits);
             iterator original(*this); //copies whole iterator
             current = current->next();
             return original;
@@ -182,12 +184,14 @@ public:
         
         const_iterator& operator++() // Prefix ++
         {
+            KIT_COUNT(stats_, visits);
             current = current->next();
             return *this;
         }
         
         const_iterator operator++(int) // Postfix ++
         {
+            KIT_COUNT(stats_, visits);
             const_iterator original(*this);
             current = current->next();
             return original;
@@ -222,12 +226,12 @@ public:
         friend class doubly_linked_list<T>;
     };
     
-    const kit::Counters& stats() const
+    static const kit::Counters& stats()
     {
         return stats_;
     }
-    
-    void reset_stats()
+
+    static void reset_stats()
     {
         stats_.reset();
     }
@@ -237,7 +241,7 @@ private:
     doubly_linked_list_node<T> * tail_ptr;
     size_type count;
     
-    mutable kit::Counters stats_;
+    static inline kit::Counters stats_{};
 };
 
 //implementations for doubly_linked_list
@@ -338,6 +342,7 @@ void doubly_linked_list<T>::pop_front()
 {
     //Precondition: linked-list can not be empty
     assert(head_ptr != nullptr);
+    KIT_COUNT(stats_, visits);
     
     if(head_ptr->next() == nullptr) //if it's the last node
     {
