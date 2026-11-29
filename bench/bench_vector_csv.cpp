@@ -43,7 +43,7 @@ int main() {
 
         double stl_median_ns = kit::median_ns(
             runs,
-            [&] {
+            [&] { // KIMI NOTE: Leave comment talking about [&], or rewrite if time
                 // Start fresh with an empty vector before each timed run (not timed)
                 stl_vec = std::vector<int>{};
             },
