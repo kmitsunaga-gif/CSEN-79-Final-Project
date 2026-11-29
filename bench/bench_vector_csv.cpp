@@ -6,6 +6,25 @@
 #include "kit/counters.h"  // Performance counter struct used by BenchRow
 #include "vector.h"       
 
+
+/* NOTES
+
++ #include "kit/counters.h"
+  // private member:
++ kit::Counters stats_;
+  // public:
++ const kit::Counters& stats() const { return stats_; }
++ void reset_stats() { stats_.reset(); }
+  // in reserve(), right after allocating `bigger`:
++ KIT_COUNT(stats_, allocations);
++ KIT_COUNT_EXTRA(stats_, "resizes");
++ KIT_COUNT_N(stats_, moves, used_slots);
+  // in the constructor and copy constructor, after `new value_type[...]`:
++ KIT_COUNT(stats_, allocations);
+
+    */
+
+
 int main() {
 
     // Path where the benchmark results will be saved; CsvWriter adds headers if new
