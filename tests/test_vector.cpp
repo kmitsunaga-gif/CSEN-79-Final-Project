@@ -6,7 +6,7 @@
 #include "doctest/doctest.h"
 #include "vector.h"
 
-using coen79_final::vector;
+using CSEN79_StockBook_team7::vector;
 
 // ---------- construction ----------
 

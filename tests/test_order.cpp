@@ -1,4 +1,4 @@
-// Tests for CSEN79_StockBook::Order (src/order.h, src/order.cpp).
+// Tests for CSEN79_StockBook_team7::Order (src/order.h, src/order.cpp).
 // An Order holds one order's id, price, share quantity, and user.
 #include <sstream>
 #include <string>
@@ -6,7 +6,7 @@
 #include "doctest/doctest.h"
 #include "order.h"
 
-using CSEN79_StockBook::Order;
+using CSEN79_StockBook_team7::Order;
 
 // ---------- constructor and getters ----------
 

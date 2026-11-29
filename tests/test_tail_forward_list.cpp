@@ -7,7 +7,7 @@
 #include "doctest/doctest.h"
 #include "stock_book.h"
 
-using namespace CSEN79_StockBook;
+using namespace CSEN79_StockBook_team7;
 
 namespace {
 

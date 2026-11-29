@@ -812,7 +812,7 @@ void stock_book<Traits>::cancelOrder(Order::id_type id, size_t num)
     
     //using map, retrieve Order* with input id
     typename IdOrderMap::iterator idOrderMap_it = idOrderMap.find(id);
-    if((idOrderMap_it == idOrderMap.end()) || (idOrderMap_it->second == std::nullopt) //if not found OR that id belonged to a market/canceled/filled order (invariance)
+    if((idOrderMap_it == idOrderMap.end()) || (idOrderMap_it->second == std::nullopt)) //if not found OR that id belonged to a market/canceled/filled order (invariance)
     {
         std::cout << "ERROR unknown order " << id << std::endl;
         return;

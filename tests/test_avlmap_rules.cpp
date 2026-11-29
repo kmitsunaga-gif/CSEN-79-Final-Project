@@ -11,7 +11,7 @@
 #include "doctest/doctest.h"
 #include "AvlMap.h"
 
-using final_project_map::AvlMap;
+using CSEN79_StockBook_team7::AvlMap;
 
 namespace {
 

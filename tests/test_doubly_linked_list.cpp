@@ -11,8 +11,8 @@
 #include "doubly_linked_list.h"
 #include "order.h"
 
-using CSEN79_StockBook::doubly_linked_list;
-using CSEN79_StockBook::Order;
+using CSEN79_StockBook_team7::doubly_linked_list;
+using CSEN79_StockBook_team7::Order;
 
 namespace {
 

@@ -1,7 +1,7 @@
 #include "doctest/doctest.h"          // match whatever test_kit.cpp uses
 #include "../src/AvlMap.h"              // adjust to your real path
 
-using namespace final_project_map;
+using namespace CSEN79_StockBook_team7;
 
 TEST_CASE("AvlMap basic insert and invariants") {
     AvlMap<int, int> m;
