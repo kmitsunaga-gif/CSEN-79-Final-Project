@@ -74,7 +74,6 @@ Order::size_type Order::reduceShares(Order::size_type filled)
         shares -= filled;
         return 0;
     }
-    
     //Postcondition: returns the unfilled/resting share quantity after reducing filled shares from this order;
     // returns 0 if this order's shares satisfies the reduced amount (>=);
     // otherwise, returns the remaining unfilled share.
@@ -91,8 +90,10 @@ std::ostream& operator<<(std::ostream& os, const Order& order)
     long long dollars = order.price / 100;
     long long cents = order.price % 100;
     
-    // TODO: Format order details for logs/debugging (e.g., name [ID=1 @ $100.00 x 50]).
+    char prevFill = os.fill();
+    //order details for logs/debugging (e.g., name [ID=1 @ $100.00 x 50]).
     os << order.user << " [ID=" << order.id << " @ $" << dollars << "." << std::setw(2) << std::setfill('0') << cents << " x " << order.shares << "]";
+    os.fill(prevFill);
     return os;
 }
 
