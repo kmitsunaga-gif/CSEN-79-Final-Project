@@ -22,7 +22,9 @@ LEAK_TOOL_LINUX ?= valgrind --leak-check=full --show-leak-kinds=all
 endif
 # END of add
 
-.PHONY: all test sample asan fast clean workloads bench clean-workloads bench-dll bench-dll-fast bench-vector swap-leak-flags bench-leak
+.PHONY: all test sample asan fast clean workloads bench clean-workloads bench-dll bench-dll-fast bench-vector swap-leak-flags bench-leak plots
+
+PYTHON ?= python3
 
 all:
 	cmake -S . -B build
@@ -94,3 +96,7 @@ bench-leak: workloads
 		$(LEAK_TOOL_LINUX) ./build/bench $(BENCH_MEM_ARGS) > "$(LEAK_OUT)" 2>&1; \
 	fi; \
 	cat "$(LEAK_OUT)"
+
+plots:
+	mkdir -p plots
+	$(PYTHON) make_plots.py
