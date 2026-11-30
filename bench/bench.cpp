@@ -26,7 +26,7 @@ void benchTime(const std::vector<std::string>& lines, const std::string& workloa
     kit::Counters total;
 
     double ns = kit::median_ns(runs,
-        [&] { book.reset(new stock_book<Traits>(true)); cmdNum = 0; },        // untimed: fresh book
+        [&] { book.reset(new stock_book<Traits>(true)); books->resetStats(); cmdNum = 0; },        // untimed: fresh book
         [&] { for (const auto& l : lines) executeLine(*book, l, cmdNum, std::cout, true); },  // timed
         [&] { total += book->totalStats(); });                                // untimed
 
