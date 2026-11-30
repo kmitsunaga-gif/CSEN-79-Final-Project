@@ -502,6 +502,8 @@ TEST_CASE("list: destructor, pop_front, remove and clear free every node") {
 }
 
 // ---------- counters (kit::Counters) ----------
+// The list's counters are static: every doubly_linked_list<int> shares one set, so STATS can
+// report the total work of all price-level lists. Each test below resets them before measuring.
 // deallocations is a structure-specific counter, kept in stats().extra["deallocations"]
 template <typename L>
 std::uint64_t deallocations(const L& l) {
@@ -511,6 +513,7 @@ std::uint64_t deallocations(const L& l) {
 
 TEST_CASE("list: counters count allocations and deallocations exactly") {
     List l;
+    List::reset_stats();                    // shared counters: start from 0
     for (int i = 1; i <= 5; ++i) l.push_back(i);
     CHECK(l.stats().allocations == 5);
     l.pop_front();
@@ -547,11 +550,14 @@ TEST_CASE("list: erasing from a long list costs the same as from a short one") {
     List big = make_list(10000);
     auto s_last = small.end(); --s_last;
     auto b_last = big.end(); --b_last;
-    small.reset_stats();
-    big.reset_stats();
+    List::reset_stats();                                 // shared counters: measure one at a time
     small.erase(s_last);
+    auto small_visits = List::stats().visits;
+    List::reset_stats();
     big.erase(b_last);                                   // the last of 10,000
-    CHECK(small.stats().visits == big.stats().visits);
+    auto big_visits = List::stats().visits;
+    CHECK(small_visits == 1);
+    CHECK(big_visits == small_visits);
 }
 
 TEST_CASE("list: reset_stats sets every counter to 0") {
