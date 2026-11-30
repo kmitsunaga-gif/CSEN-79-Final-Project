@@ -219,7 +219,7 @@ struct Bucket { std::uint64_t n = 0, sumC = 0, maxC = 0, sumV = 0, maxV = 0; };
 template <class Traits>
 void benchM1(const std::vector<Command>& cmds, const std::string& workload,
              const std::string& impl, const std::string& csvPath) {
-    stock_book<Traits> book();
+    stock_book<Traits> book;
     std::map<std::string, Bucket> buckets;
 
     for (const Command& cmd : cmds) {
