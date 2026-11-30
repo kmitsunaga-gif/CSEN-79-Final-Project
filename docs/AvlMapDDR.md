@@ -52,5 +52,18 @@ Expected whole-app time: For W2 at 100k, plain BST is about 10-30x slower. W1 is
 M4 worst case: W2 (sorted prices -- will cause BST to develop a long chain, and will need more rotations for AVL).
 M5: node size is identical in both variants (the BST still carries the unused height field), so no significant memory difference is expected.
 
-## 5. Measurement  [fill in after benchmarks]
-## 6. Verdict  [fill in after benchmarks]
+## 5. Measurement  
+
+M1 (Operation counts at N = 100,000, --impl=main): Average comparisons per command are BUY 119 / SELL 122 / MARKET BUY 182 / MARKET SELL 183 / CANCEL 45 / BOOK 135 / HISTORY 14 on W1; 127 / 119 / 192 / 181 / 53 / 199 / 14 on W2; and 108 / 108 / 138 / 138 / 49 / 3 / 14 on W3.   
+
+M2 (Scaling, N = 1 thousand -> 1 million): On W2, main (AVL) comparisons grow slowly from ~90 at 1K to ~140 at 1M per command (confirming O(log n) scaling), while bst comparisons surge from ~100 at 1K to ~2,200 at 100K. Across all workloads, time per command rises at 1M as data exceeds fast cache.   
+\
+M3 (Alternatives at N = 100,000, time per command):W1 realistic: main 1,000 ns, alt 869 ns, bst 1,125 ns, hash 759 ns.W2 prices only rise: main 733 ns, alt 647 ns, bst 35,014 ns, hash 555 ns.W3 cancel-heavy: main 470 ns, alt 405 ns, bst 468 ns, hash 370 ns.
+
+M4 (Worst case — W2 rising prices): At N = 100,000, bst degenerates into a near-chain and takes 35,014 ns per command vs. 733 ns for main (~48× slower in time and ~20× more comparisons). main performs ~9,700 rotations on W2 at 100K to stay balanced, and bst at 1M was skipped because its ~14× per-10×-scale slowdown would require ~6–8 minutes per run (~35–50 minutes for 6 runs).   
+
+M5 (Memory at N = 100,000): Live heap bytes per stored order are 261 (main), 259 (alt), 261 (bst), and 255 (hash) on W1; 240 / 240 / 240 / 239 on W2; and 243 / 240 / 243 / 239 on W3.  
+
+## 6. Verdict  
+
+We chose to keep the self-balancing AVL tree (--impl=main) for price levels. The W2 worst-case gap was even steeper than the initial 10–30× whole-app estimate—plain BST was ~48× slower at N = 100,000 due to both extra comparisons and poor memory locality along a skewed chain, while AVL rotations (~9,700 at 100K on W2) kept latency bounded. On W1 and W3, plain BST stayed close to the AVL tree because price movement prevented severe skew, and memory per order was virtually identical across all variants (~239–261 bytes). Finally, alt (~10–15% faster than main) and hash (~10–25% faster) outperformed main on raw speed due to STL tuning and O(1) ID index lookups, confirming why pairing a sorted AVL price tree with fast direct lookups is the right design.   
