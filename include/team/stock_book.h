@@ -20,6 +20,7 @@
 #include <functional> //for std::greater, std::less
 #include <iomanip> //for std::setw() and std::setfill() for printing the prices
 #include <optional> //for storing either list iterator or nullopt in IdOrderMap, for O(1) cancelOrder()
+#include <unordered_map>
 
 //hand-built core structures
 #include "doubly_linked_list.h" //list
@@ -101,6 +102,11 @@ struct HandBuiltTraits
 struct BstTraits : HandBuiltTraits {
     using BuyBTree  = AvlMap<long long, OrderList*, std::greater<long long>, false>;
     using SellBTree = AvlMap<long long, OrderList*, std::less<long long>,    false>;
+};
+
+// Same as HandBuiltTraits, except the ID index is a hash map.
+struct HashIdTraits : HandBuiltTraits {
+    using IdOrderMap = std::unordered_map<Order::id_type, std::optional<OrderList::iterator>>;
 };
 
 struct StdTraits
