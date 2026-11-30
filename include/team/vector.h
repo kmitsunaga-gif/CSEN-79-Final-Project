@@ -167,7 +167,7 @@ namespace CSEN79_StockBook_team7
     }
 
 // COUNTER
-    const kit::Counters& stats() const 
+    static const kit::Counters& stats() const 
         { return stats_; }
     void reset_stats() 
         { stats_.reset(); }
