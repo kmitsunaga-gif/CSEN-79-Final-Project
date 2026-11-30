@@ -1,0 +1,20 @@
+Leak check with the macOS leaks tool (normal build, not ASan)
+date:      Sun Nov 29 22:41:00 PST 2026
+machine:   Darwin arm64
+
+$ leaks --atExit -- ./build/app --quiet --impl=main W1 (100,000 commands, seed 42)
+Process 50211: 187 nodes malloced for 11 KB
+Process 50211: 0 leaks for 0 total leaked bytes.
+
+$ leaks --atExit -- ./build/app --quiet --impl=alt W1 (100,000 commands, seed 42)
+Process 50220: 187 nodes malloced for 11 KB
+Process 50220: 0 leaks for 0 total leaked bytes.
+
+$ leaks --atExit -- ./build/app --quiet --impl=bst W1 (100,000 commands, seed 42)
+Process 50223: 187 nodes malloced for 11 KB
+Process 50223: 0 leaks for 0 total leaked bytes.
+
+$ leaks --atExit -- ./build/app --quiet --impl=hash W1 (100,000 commands, seed 42)
+Process 50226: 187 nodes malloced for 11 KB
+Process 50226: 0 leaks for 0 total leaked bytes.
+

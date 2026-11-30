@@ -9,9 +9,10 @@
 #      then checks the demo output still matches demo/demo.expected.txt.
 #   1. The app: replays demo/demo.txt step by step. Each step shows its commands, then the
 #      output those commands printed. The book carries over from step to step.
-#   2. The live swap: the same workload on different structures, showing STATS and the time.
-#        a) W2 (prices only rise), --impl=main vs --impl=bst   (the price-level tree)
-#        b) W1, 1,000,000 commands, --impl=main vs --impl=hash  (the order-ID index)
+#   2. The live swap: W2 (prices only rise) on --impl=main vs --impl=bst, showing STATS and
+#      the time. This swaps the price-level tree: our AVL tree vs the same tree with balancing off.
+#
+# The second swap (the order-ID index, --impl=main vs --impl=hash) is in demo/run_lab.sh.
 
 PAUSE=1
 if [ "$1" = "--no-pause" ]; then
@@ -98,16 +99,9 @@ done
 next "the live swap"
 
 # ---------------------------------------------------------------- 2. the live swap
-title "Part 2a: live swap - the price-level tree   (W2, 100,000 commands)"
+title "Part 2: live swap - the price-level tree   (W2, 100,000 commands)"
 echo "W2: prices only rise, so every new price is the largest so far."
 swap_run workloads/W2_100000.txt main
 swap_run workloads/W2_100000.txt bst
-next "the ID index swap"
-
-title "Part 2b: live swap - the order-ID index   (W1, 1,000,000 commands)"
-echo "Same app, but CANCEL finds orders by ID in a hash map instead of our AVL tree."
-swap_run workloads/W1_1000000.txt main
-swap_run workloads/W1_1000000.txt hash
-
 echo
 title "Demo finished"

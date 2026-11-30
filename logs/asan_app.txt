@@ -1,0 +1,84 @@
+The app under AddressSanitizer + UBSan
+date:      Sun Nov 29 22:40:50 PST 2026
+machine:   Darwin arm64
+compiler:  Apple clang version 21.0.0 (clang-2100.1.1.101)
+build:     cmake -DSANITIZE=ON  (-fsanitize=address,undefined -fno-omit-frame-pointer -g -O2)
+leaks:     not checked by ASan on Darwin; see logs/leaks_app.txt
+
+--- the professor's sample and our demo, on every --impl ---
+$ ./build-asan/app --impl=main samples/p1_demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main demo/demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=alt samples/p1_demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=alt demo/demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=bst samples/p1_demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=bst demo/demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=hash samples/p1_demo.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=hash demo/demo.txt
+    exit 0, no sanitizer errors
+
+--- every app test script (tests/scripts/), --impl=main ---
+$ ./build-asan/app --impl=main tests/scripts/01_comments_and_blank_lines.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/02_command_numbers_count_errors.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/03_prices_two_decimals.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/04_unknown_commands.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/05_bad_arguments.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/06_price_more_than_two_decimals.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/07_duplicate_ids.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/08_cancel_rules.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/09_book_depth.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/10_book_totals.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/11_price_time_priority.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/12_market_orders.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/13_history.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/14_input_edge_cases.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main tests/scripts/15_partial_fill_then_cancel.txt
+    exit 0, no sanitizer errors
+
+--- W1, W2, W3 (100,000 commands each, seed 42) on every --impl ---
+$ ./build-asan/app --impl=main workloads/gen_seed42_W1.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=alt workloads/gen_seed42_W1.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=bst workloads/gen_seed42_W1.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=hash workloads/gen_seed42_W1.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main workloads/gen_seed42_W2.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=alt workloads/gen_seed42_W2.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=bst workloads/gen_seed42_W2.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=hash workloads/gen_seed42_W2.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=main workloads/gen_seed42_W3.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=alt workloads/gen_seed42_W3.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=bst workloads/gen_seed42_W3.txt
+    exit 0, no sanitizer errors
+$ ./build-asan/app --impl=hash workloads/gen_seed42_W3.txt
+    exit 0, no sanitizer errors
+
+RESULT: every run exited 0 with no sanitizer errors

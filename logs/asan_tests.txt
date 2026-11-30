@@ -1,6 +1,16 @@
+Unit tests under AddressSanitizer + UBSan
+date:      Sun Nov 29 22:40:49 PST 2026
+machine:   Darwin arm64
+compiler:  Apple clang version 21.0.0 (clang-2100.1.1.101)
+build:     cmake -DSANITIZE=ON  (-fsanitize=address,undefined -fno-omit-frame-pointer -g -O2)
+leaks:     not checked by ASan on Darwin; see logs/leaks_app.txt
+
+$ ./build-asan/tests
 [doctest] doctest version is "2.4.11"
 [doctest] run with "--help" for options
 ===============================================================================
 [doctest] test cases: 000240 | 000240 passed | 0 failed | 0 skipped
 [doctest] assertions: 304457 | 304457 passed | 0 failed |
 [doctest] Status: SUCCESS!
+
+exit status: 0
