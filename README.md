@@ -1,3 +1,19 @@
+SKELETON:
+
+Project Overview: What problem the app solves (e.g., order book or alerts), which workloads/formats it supports, and a high-level summary of your approach.
+
+Data Structures & File Layout: Where your custom headers, application code, and unit tests live, plus a quick note on why each structure was chosen (and what counters it tracks).   
+
+Building & Running Tests: Commands for the standard build, build-asan (AddressSanitizer/UBSan), build-fast (COUNTERS=OFF), and running ./build/tests.   
+
+Running the App & Checking Output: How to run ./build/app (including flags like --quiet if you added any), verify against samples/ and docs/OUTPUT_FORMAT.md, and reproduce workloads with gen_orderbook / gen_alerts and explicit seeds.   
+
+
+Benchmarks & Results: How results.csv is generated (build configuration, run count, seeds/workloads) and 2–4 bullet points highlighting the main performance/operation-count insights.   
+
+
+
+
 # Team project starter kit
 
 This kit sets up the build, testing, timing, and test data, so you can spend the week on
