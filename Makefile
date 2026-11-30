@@ -7,7 +7,22 @@
 #   make fast     build with counters compiled out (for pure timings)
 #   make clean    delete every build folder
 
-.PHONY: all test sample asan fast clean workloads bench clean-workloads bench-dll bench-dll-fast bench-vector
+# START of add: flag to swap leak-check platform(mac or linux)
+UNAME_S := $(shell uname -s) #captures the os system when initialized
+LEAK_STATE := .leak_mode
+LEAK_OUT := results/bench_leak.txt
+BENCH_MEM_ARGS ?= mem workloads/gen_seed42_W1.txt W1 main /tmp/bench_mem_leak.csv
+
+ifeq ($(UNAME_S),Darwin)
+LEAK_TOOL_MAC ?= leaks --atExit --
+LEAK_TOOL_LINUX ?= valgrind --leak-check=full --show-leak-kinds=all
+else
+LEAK_TOOL_MAC ?= leaks --atExit --
+LEAK_TOOL_LINUX ?= valgrind --leak-check=full --show-leak-kinds=all
+endif
+# END of add
+
+.PHONY: all test sample asan fast clean workloads bench clean-workloads bench-dll bench-dll-fast bench-vector swap-leak-flags bench-leak
 
 all:
 	cmake -S . -B build
@@ -32,7 +47,8 @@ fast:
 	cmake --build build-fast -j
 
 clean:
-	rm -rf build build-asan build-fast
+	rm -rf build build-asan build-fast $(LEAK_STATE)
+	#$(LEAK_STATE) added so that make clean resets the leak_state as well
 
 workloads: all
 	sh bench/make_workloads.sh
@@ -54,3 +70,27 @@ bench-dll-fast: fast
 bench-vector: all
 	mkdir -p results
 	./build/bench_vector_csv
+
+swap-leak-flags:
+	@mkdir -p results
+	@if [ -f "$(LEAK_STATE)" ] && [ "$$(cat $(LEAK_STATE))" = "linux" ]; then \
+		echo "mac" > "$(LEAK_STATE)"; \
+	else \
+		echo "linux" > "$(LEAK_STATE)"; \
+	fi
+	@echo "Swapped leak check mode to: $$(cat $(LEAK_STATE))"
+
+bench-leak: all
+	@mkdir -p results
+	@mode="$${LEAK_MODE:-$$(cat $(LEAK_STATE) 2>/dev/null || true)}"; \
+	if [ -z "$$mode" ]; then \
+		if [ "$(UNAME_S)" = "Darwin" ]; then mode="mac"; else mode="linux"; fi; \
+	fi; \
+	if [ "$$mode" = "mac" ]; then \
+		echo "Running macOS leak check on ./build/bench..."; \
+		$(LEAK_TOOL_MAC) ./build/bench $(BENCH_MEM_ARGS) > "$(LEAK_OUT)" 2>&1; \
+	else \
+		echo "Running Linux Valgrind leak check on ./build/bench..."; \
+		$(LEAK_TOOL_LINUX) ./build/bench $(BENCH_MEM_ARGS) > "$(LEAK_OUT)" 2>&1; \
+	fi; \
+	cat "$(LEAK_OUT)"

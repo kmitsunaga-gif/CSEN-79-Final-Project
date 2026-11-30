@@ -116,8 +116,12 @@ if [ -x "$BENCH_DLL_FAST" ]; then
     "$BENCH_DLL_FAST"
 fi
 
+# to indicate where the memory leaks are
+if [ -f "results/bench_leak.txt" ]; then
+    echo "Leak report available at results/bench_leak.txt"
+fi
+
 echo "Wrote $M1_CSV, $M2_CSV, and $M5_CSV"
 if [ -x "$BENCH_FAST" ]; then
     echo "Wrote $M2_FAST_CSV"
 fi
-
