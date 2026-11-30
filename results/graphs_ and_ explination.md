@@ -8,6 +8,10 @@ Graph for Metric 2
 Graph for Metric 3
 <img width="863" height="359" alt="Screenshot 2026-11-30 at 3 35 51 PM" src="https://github.com/user-attachments/assets/e304b6d9-6a29-4350-ae34-dda3da4768c8" />
 
+  -) Graph shows all four data structures on the same workload at 100,000 commands, as time per command.
+  -) shorter bar = faster on commands
+
+
 Graph for Metric 4
 <img width="858" height="396" alt="Screenshot 2026-11-30 at 3 36 41 PM" src="https://github.com/user-attachments/assets/cfe685d9-eac7-4e16-971d-4cd0be1dcb43" />
 
