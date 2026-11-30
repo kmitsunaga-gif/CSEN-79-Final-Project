@@ -195,7 +195,7 @@ void benchTime(const std::vector<Command>& cmds, const std::string& workload,
     double ns = kit::median_ns(runs,
         [&] {   // untimed: destroy the old book, build a fresh one, zero the counters
             book.reset();
-            book.reset(new stock_book<Traits>(true));
+            book.reset(new stock_book<Traits>());
             book->resetStats();   // after the old book is destroyed
         },
         [&] { for (const Command& c : cmds) execute(*book, c); },   // timed
@@ -219,7 +219,7 @@ struct Bucket { std::uint64_t n = 0, sumC = 0, maxC = 0, sumV = 0, maxV = 0; };
 template <class Traits>
 void benchM1(const std::vector<Command>& cmds, const std::string& workload,
              const std::string& impl, const std::string& csvPath) {
-    stock_book<Traits> book(true);
+    stock_book<Traits> book();
     std::map<std::string, Bucket> buckets;
 
     for (const Command& cmd : cmds) {
@@ -260,7 +260,7 @@ void benchMem(const std::vector<Command>& cmds, const std::string& workload,
     g_liveBlocks = 0;
     g_tracking = true;   // on before the book exists, so every block it owns is counted
 
-    std::unique_ptr<stock_book<Traits>> book(new stock_book<Traits>(true));
+    std::unique_ptr<stock_book<Traits>> book(new stock_book<Traits>());
     for (const Command& c : cmds) execute(*book, c);
 
     const long long bytes = g_liveBytes;
