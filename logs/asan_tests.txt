@@ -2,5 +2,5 @@
 [doctest] run with "--help" for options
 ===============================================================================
 [doctest] test cases: 000240 | 000240 passed | 0 failed | 0 skipped
-[doctest] assertions: 304456 | 304456 passed | 0 failed |
+[doctest] assertions: 304457 | 304457 passed | 0 failed |
 [doctest] Status: SUCCESS!
