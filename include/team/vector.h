@@ -70,6 +70,12 @@ namespace CSEN79_StockBook_team7
         const kit::Counters& stats() const noexcept { return stats_; }
         void reset_stats() noexcept { stats_.reset(); }
 
+// COUNTER
+        const kit::Counters& stats() const 
+            { return stats_; }
+        void reset_stats() 
+            { stats_.reset(); }
+
     private:
         value_type* element_array; // Pointer to dynamic array of value_type objects
         size_type aloc_slots;      // Total allocated slots in element_array
@@ -165,12 +171,6 @@ namespace CSEN79_StockBook_team7
 
         return *this;
     }
-
-// COUNTER
-    static const kit::Counters& stats() const 
-        { return stats_; }
-    void reset_stats() 
-        { stats_.reset(); }
 
     template <typename T> void vector<T>::reserve(size_type new_capacity) {
 
