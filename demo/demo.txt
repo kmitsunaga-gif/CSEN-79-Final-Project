@@ -1,0 +1,37 @@
+# demo/demo.txt - Team 7 live demo: a large order sweeps several price levels, then a cancel.
+# Run with:  ./build/app demo/demo.txt
+# Prices are in dollars with two decimals. Lines starting with # are comments and are skipped.
+
+# --- Step 1: build a book with several price levels on each side ---
+# Five sellers at four prices. bob and carol both sell at 50.20, and bob was first.
+SELL alice 1 100 50.10
+SELL bob 2 200 50.20
+SELL carol 3 150 50.20
+SELL dave 4 300 50.30
+SELL erin 5 100 50.50
+# Two buyers below the sellers, so nothing trades yet.
+BUY frank 6 200 49.90
+BUY gina 7 100 49.80
+BOOK
+
+# --- Step 2: one large buy sweeps three price levels ---
+# henry buys 500 shares and will pay up to 50.30.
+# Best price first: alice at 50.10, then 50.20 (bob before carol, because bob came first),
+# then part of dave at 50.30. Every trade happens at the SELLER's resting price.
+BUY henry 8 500 50.30
+BOOK
+
+# --- Step 3: cancel ---
+# dave cancels the 250 shares he has left. Cancel finds the order by ID and unlinks it in O(1).
+CANCEL 4
+BOOK
+# Cancelling the same order again is an error: it is no longer resting.
+CANCEL 4
+
+# --- Step 4: a market sell takes the best bids first ---
+MARKET SELL ivy 9 250
+BOOK
+
+# --- Step 5: each user's history, with the command number that caused each event ---
+HISTORY henry
+HISTORY dave

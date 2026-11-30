@@ -1,0 +1,13 @@
+workload,n,seed,users,file,lines,cksum,command
+W1,1000,42,1000,workloads/W1_1000.txt,1000,2896384146,./build/gen_orderbook --workload W1 --n 1000 --seed 42 --users 1000
+W1,10000,42,1000,workloads/W1_10000.txt,10000,1254560358,./build/gen_orderbook --workload W1 --n 10000 --seed 42 --users 1000
+W1,100000,42,1000,workloads/W1_100000.txt,100000,78328952,./build/gen_orderbook --workload W1 --n 100000 --seed 42 --users 1000
+W1,1000000,42,1000,workloads/W1_1000000.txt,1000000,862014542,./build/gen_orderbook --workload W1 --n 1000000 --seed 42 --users 1000
+W2,1000,42,1000,workloads/W2_1000.txt,1000,2777595731,./build/gen_orderbook --workload W2 --n 1000 --seed 42 --users 1000
+W2,10000,42,1000,workloads/W2_10000.txt,10000,2103265963,./build/gen_orderbook --workload W2 --n 10000 --seed 42 --users 1000
+W2,100000,42,1000,workloads/W2_100000.txt,100000,559643634,./build/gen_orderbook --workload W2 --n 100000 --seed 42 --users 1000
+W2,1000000,42,1000,workloads/W2_1000000.txt,1000000,325400861,./build/gen_orderbook --workload W2 --n 1000000 --seed 42 --users 1000
+W3,1000,42,1000,workloads/W3_1000.txt,1000,2231690256,./build/gen_orderbook --workload W3 --n 1000 --seed 42 --users 1000
+W3,10000,42,1000,workloads/W3_10000.txt,10000,4148008506,./build/gen_orderbook --workload W3 --n 10000 --seed 42 --users 1000
+W3,100000,42,1000,workloads/W3_100000.txt,100000,1139132221,./build/gen_orderbook --workload W3 --n 100000 --seed 42 --users 1000
+W3,1000000,42,1000,workloads/W3_1000000.txt,1000000,4217566636,./build/gen_orderbook --workload W3 --n 1000000 --seed 42 --users 1000
