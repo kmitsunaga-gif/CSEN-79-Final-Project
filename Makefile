@@ -7,7 +7,7 @@
 #   make fast     build with counters compiled out (for pure timings)
 #   make clean    delete every build folder
 
-.PHONY: all test sample asan fast clean
+.PHONY: all test sample asan fast clean workloads bench clean-workloads bench-dll bench-dll-fast bench-vector
 
 all:
 	cmake -S . -B build
@@ -42,3 +42,15 @@ bench: workloads
 
 clean-workloads:
 	sh bench/make_workloads.sh clean
+
+bench-dll: all
+	mkdir -p results
+	./build/bench_dll_csv
+
+bench-dll-fast: fast
+	mkdir -p results
+	./build-fast/bench_dll_csv
+
+bench-vector: all
+	mkdir -p results
+	./build/bench_vector_csv

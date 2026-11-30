@@ -54,3 +54,4 @@ add_test(NAME unit_tests COMMAND tests)
 
 add_executable(bench bench/bench.cpp)
 add_executable(bench_vector_csv bench/bench_vector_csv.cpp)
+add_executable(bench_dll_csv bench/bench_dll_csv.cpp)

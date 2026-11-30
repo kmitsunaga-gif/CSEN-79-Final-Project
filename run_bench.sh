@@ -19,6 +19,8 @@ set -eu
 
 BENCH_COUNTER="${BENCH_COUNTER:-./build/bench}"
 BENCH_FAST="${BENCH_FAST:-./build-fast/bench}"
+BENCH_DLL_COUNTER="${BENCH_DLL_COUNTER:-./build/bench_dll_csv}"
+BENCH_DLL_FAST="${BENCH_DLL_FAST:-./build-fast/bench_dll_csv}"
 
 M1_FILE="${1:-workloads/W1_10000.txt}"
 M1_WORKLOAD="${2:-W1}"
@@ -29,6 +31,7 @@ M2_FAST_CSV="results/m2_replay_fast.csv"
 M4_FILE="${M4_FILE:-workloads/W4_100000.txt}"
 M4_CSV="results/m4_worst.csv"
 M5_CSV="results/m5_memory.csv"
+DLL_CSV="results/doubly_linked_list_bench.csv"
 
 WORKLOADS="W1 W2 W3"
 SIZES="1000 10000 100000 1000000"
@@ -104,17 +107,17 @@ if [ -f "$M4_FILE" ]; then
     echo "Wrote $M4_CSV"
 fi
 
+# 5. Doubly linked list CSV benchmark
+if [ -x "$BENCH_DLL_COUNTER" ]; then
+    rm -f "$DLL_CSV"
+    "$BENCH_DLL_COUNTER"
+fi
+if [ -x "$BENCH_DLL_FAST" ]; then
+    "$BENCH_DLL_FAST"
+fi
+
 echo "Wrote $M1_CSV, $M2_CSV, and $M5_CSV"
 if [ -x "$BENCH_FAST" ]; then
     echo "Wrote $M2_FAST_CSV"
 fi
-```[cite: 2, 4, 6]
-
-Run it from the project root with:
-
-```sh
-sh bench/run_bench.sh
-```[cite: 4, 6]
-
-*Verification:* It finishes with exit code `0`, prints `Wrote results/m1_stats.csv and results/m2_replay.csv`, and populates `results/m1_stats.csv` and `results/m2_replay.csv` (49 lines in `results/m2_replay.csv`)[cite: 4, 6, 7].
 
