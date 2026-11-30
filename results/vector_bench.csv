@@ -1,0 +1,11 @@
+team,project,workload,impl,n,operation,runs,median_ns,ns_per_op,comparisons,visits,allocations,moves,extra,build_flags
+team7,vector_cmp,push_back_seq,std_vector,100,push_back,5,1168,11.68,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,custom_vector,100,push_back,5,1140,11.4,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,std_vector,1000,push_back,5,4161,4.161,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,custom_vector,1000,push_back,5,5405,5.405,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,std_vector,10000,push_back,5,41772,4.1772,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,custom_vector,10000,push_back,5,52958,5.2958,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,std_vector,100000,push_back,5,1.05946e+06,10.5946,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,custom_vector,100000,push_back,5,100325,1.00325,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,std_vector,1000000,push_back,5,2.1728e+06,2.1728,0,0,0,0,,Release -O2 sanitize=OFF counters=ON
+team7,vector_cmp,push_back_seq,custom_vector,1000000,push_back,5,958043,0.958043,0,0,0,0,,Release -O2 sanitize=OFF counters=ON

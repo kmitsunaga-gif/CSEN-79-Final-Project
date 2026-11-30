@@ -1,0 +1,86 @@
+==2647853== Memcheck, a memory error detector
+==2647853== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==2647853== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==2647853== Command: ./build/bench mem workloads/W1_10000.txt W1 main /tmp/bench_mem_leak.csv
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x40F824: std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::~vector() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40460B: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x4dbb060 is 0 bytes inside a block of size 18 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x407BCE: void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<char*>(char*, char*, std::forward_iterator_tag) [clone .isra.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40FD56: void std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::_M_realloc_insert<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&>(__gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x41010D: kit::read_lines(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x4045EC: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x41384F: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::~stock_book() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40A418: std::default_delete<CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits> >::operator()(CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>*) const [clone .part.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x5b132b0 is 0 bytes inside a block of size 56 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x41E7C7: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::sellLimit(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, long long, unsigned long) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405672: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x41336C: CSEN79_StockBook_team7::doubly_linked_list<CSEN79_StockBook_team7::Order*>::clear() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x4138A7: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::~stock_book() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40A418: std::default_delete<CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits> >::operator()(CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>*) const [clone .part.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x5b13410 is 0 bytes inside a block of size 24 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x413185: CSEN79_StockBook_team7::doubly_linked_list<CSEN79_StockBook_team7::Order*>::push_back(CSEN79_StockBook_team7::Order* const&) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x41F446: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::sellLimit(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, long long, unsigned long) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405672: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x4138D7: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::~stock_book() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40A418: std::default_delete<CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits> >::operator()(CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>*) const [clone .part.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x5b17690 is 0 bytes inside a block of size 56 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x41D89E: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::buyLimit(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, long long, unsigned long) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405672: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x41336C: CSEN79_StockBook_team7::doubly_linked_list<CSEN79_StockBook_team7::Order*>::clear() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x413937: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::~stock_book() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40A418: std::default_delete<CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits> >::operator()(CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>*) const [clone .part.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x5b177f0 is 0 bytes inside a block of size 24 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x413185: CSEN79_StockBook_team7::doubly_linked_list<CSEN79_StockBook_team7::Order*>::push_back(CSEN79_StockBook_team7::Order* const&) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x41E530: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::buyLimit(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, long long, unsigned long) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405672: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x4137D7: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::~stock_book() (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x40A418: std::default_delete<CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits> >::operator()(CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>*) const [clone .part.0] (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x567b560 is 0 bytes inside a block of size 56 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x41E81C: CSEN79_StockBook_team7::stock_book<CSEN79_StockBook_team7::HandBuiltTraits>::sellLimit(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, unsigned long, unsigned long, long long, unsigned long) (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==    by 0x405672: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== Mismatched free() / delete / delete []
+==2647853==    at 0x484AB4C: free (vg_replace_malloc.c:990)
+==2647853==    by 0x405699: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853==  Address 0x5645ce0 is 0 bytes inside a block of size 440 alloc'd
+==2647853==    at 0x4847FB5: operator new(unsigned long) (vg_replace_malloc.c:488)
+==2647853==    by 0x405643: main (in /DCNFS/users/student/nchen5/CSEN79/CSEN-79-Final-Project/build/bench)
+==2647853== 
+==2647853== 
+==2647853== HEAP SUMMARY:
+==2647853==     in use at exit: 0 bytes in 0 blocks
+==2647853==   total heap usage: 84,356 allocs, 84,356 frees, 8,340,701 bytes allocated
+==2647853== 
+==2647853== All heap blocks were freed -- no leaks are possible
+==2647853== 
+==2647853== For lists of detected and suppressed errors, rerun with: -s
+==2647853== ERROR SUMMARY: 24658 errors from 7 contexts (suppressed: 0 from 0)

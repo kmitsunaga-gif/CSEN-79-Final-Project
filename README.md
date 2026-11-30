@@ -20,7 +20,9 @@ make
 ```
 
 This builds `build/app` (the order book), `build/tests` (the unit tests), `build/bench`
-(the benchmarks), and `build/gen_orderbook` (makes test workloads).
+(the benchmarks), `build/bench_vector_csv`, `build/bench_dll_csv`, and `build/gen_orderbook`
+(makes test workloads). Other build modes in the `Makefile` include `make fast` (builds
+`build-fast` with `-DCOUNTERS=OFF`) and `make asan` (builds `build-asan` with `-DSANITIZE=ON`).
 
 ---
 
@@ -83,24 +85,31 @@ Each structure has a Design Decision Record in `docs/`.
 make test                     # 240 unit tests (every structure + every matching rule)
 sh tests/run_app_tests.sh     # runs tests/scripts/*.txt and compares with the expected output
 make sample                   # compares with the professor's sample output
+make asan                     # builds with ASan + UBSan (build-asan), runs tests and sample
 ```
 
 **Memory check** (no leaks or memory errors):
 
 ```
-sh tests/run_sanitizers.sh    # AddressSanitizer (Mac or Linux)
+make asan                     # AddressSanitizer + UndefinedBehaviorSanitizer (build-asan)
+sh tests/run_sanitizers.sh    # AddressSanitizer script (if present)
 sh tests/run_valgrind.sh      # Valgrind (Linux machines without AddressSanitizer)
 ```
 
-The clean results are saved in `logs/`.
+Note that `make asan` requires the sanitizer runtime libraries (such as `libasan`) to be
+installed on the host; on shared Linux hosts missing `libasan`, run `make test` and
+`make sample` (or Valgrind) there and run `make asan` where `libasan` is available.
 
 ---
 
 ## Benchmarks
 
 ```
-sh bench/make_workloads.sh    # makes the W1, W2, W3 workloads (seed 42)
-sh bench/run_benchmarks.sh    # runs every benchmark and draws the plots (a few minutes)
+make workloads                # builds targets and runs sh bench/make_workloads.sh (seed 42)
+make bench                    # runs workloads and sh bench/run_bench.sh (M1, M2, M5, optional M2 fast/M4)
+make bench-vector             # builds and runs bench_vector_csv -> results/vector_bench.csv
+make bench-dll                # builds and runs bench_dll_csv -> results/doubly_linked_list_bench.csv
+make bench-dll-fast           # runs bench_dll_csv under build-fast (-DCOUNTERS=OFF)
 ```
 
 | Workload | What it is |
@@ -111,13 +120,15 @@ sh bench/run_benchmarks.sh    # runs every benchmark and draws the plots (a few 
 
 Each is generated at 1,000 · 10,000 · 100,000 · 1,000,000 commands, always with **seed 42**,
 so anyone can rebuild the exact same files. The workload files are not in the repo (they are
-large); `results/workloads.csv` lists each one with a checksum.
+large); `results/workloads.csv` lists each one with a checksum if generated.
 
-Results go in `results/` (CSV files) and `results/plots/` (the M1–M5 plots). Plots need
-matplotlib; on a Mac, install it in a virtual environment:
+Results go in `results/` (`m1_stats.csv`, `m2_replay.csv`, `m2_replay_fast.csv`, `m4_worst.csv`,
+`m5_memory.csv`, `vector_bench.csv`, `doubly_linked_list_bench.csv`) and plots go in `plots/`
+(via `python3 make_plots.py`). Plots need `matplotlib` (and `pandas` if using a `pandas`-based
+script); install in a virtual environment or user site-packages:
 
 ```
-python3 -m venv .venv && source .venv/bin/activate && python -m pip install matplotlib
+python3 -m venv .venv && source .venv/bin/activate && python -m pip install matplotlib pandas
 ```
 
 ---
@@ -138,8 +149,8 @@ bash demo/run_lab.sh          # the second live swap (main vs hash), for lab
 | `include/team/` | our code: the data structures, the order book, and command handling |
 | `src/main.cpp` | reads the flags and starts the app |
 | `tests/` | unit tests, app test scripts, and the memory-check scripts |
-| `bench/` | benchmark program and scripts |
-| `results/` | benchmark data and plots |
-| `logs/` | memory-check output |
+| `bench/` | benchmark program (`bench.cpp`, `bench_vector_csv.cpp`, `bench_dll_csv.cpp`) and scripts |
+| `results/` | benchmark CSV data |
+| `plots/` | generated benchmark plots |
 | `docs/` | output format, DDRs, roles, and schedule |
 | `demo/` | the demo script and how to run it |
