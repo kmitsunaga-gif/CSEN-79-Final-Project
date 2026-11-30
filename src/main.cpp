@@ -275,6 +275,10 @@ int main(int argc, const char * argv[])
     {
         return run<BstTraits>(*input, statsOut);       //same as main, but price levels are an unbalanced BST
     }
+    else if (impl == "hash")
+    {
+        return run<HashIdTraits>(*input, statsOut);
+    }
     std::cerr << "Error: --impl must be main, alt or bst\n";
     return 1;
 }
