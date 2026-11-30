@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "bench.h"    // Benchmark helpers (median_ns, CsvWriter, BenchRow)
+#include "kit/bench.h"     // Benchmark helpers (median_ns, CsvWriter, BenchRow)
 #include "kit/counters.h"  // Performance counter struct used by BenchRow
 #include "vector.h"
 
@@ -59,6 +59,8 @@ int main() {
 
     // Test with 100, 1,000, 10,000, 100,000, and 1,000,000 items.
     for (std::uint64_t n : {100ULL, 1000ULL, 10000ULL, 100000ULL, 1000000ULL}) {
+
+    
         
 // --------- 1. Test standard std::vector<int> --------- //
         
