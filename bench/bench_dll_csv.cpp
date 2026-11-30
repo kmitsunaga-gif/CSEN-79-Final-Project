@@ -334,10 +334,10 @@ struct RunEraseFwd {
     std::forward_list<int>& fl;
     void operator()() const {
         while (!fl.empty()) {
-            auto target = fl.begin(); // Target node to cancel
+            auto target = fl.begin(); // Only the target iterator is known
             auto prev = fl.before_begin();
             while (std::next(prev) != target) {
-                ++prev; // Predecessor scan
+                ++prev;
             }
             fl.erase_after(prev);
         }
