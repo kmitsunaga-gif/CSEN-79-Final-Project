@@ -6,4 +6,5 @@ workloads/
 
 # Mac junk
 .DS_Store
-__MACOSX/.venv/
+__MACOSX/
+.venv/
