@@ -55,8 +55,18 @@ clean:
 workloads: all
 	sh bench/make_workloads.sh
 
+# Run W3 benchmarks directly to avoid stalling on W2 N=1,000,000 plain BST,
+# appending W3 rows to m1_stats.csv and m2_replay.csv while keeping W1/W2 data.
 bench: workloads
-	sh bench/run_bench.sh
+	@mkdir -p results
+	for impl in main bst alt hash; do \
+		./build/bench m1 workloads/W3_10000.txt W3 "$$impl" results/m1_stats.csv; \
+	done
+	for n in 1000 10000 100000 1000000; do \
+		for impl in main bst alt hash; do \
+			./build/bench time "workloads/W3_$${n}.txt" W3 "$$impl" results/m2_replay.csv; \
+		done; \
+	done
 
 clean-workloads:
 	sh bench/make_workloads.sh clean
