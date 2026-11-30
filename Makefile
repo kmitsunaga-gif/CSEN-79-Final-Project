@@ -11,7 +11,7 @@
 UNAME_S := $(shell uname -s) #captures the os system when initialized
 LEAK_STATE := .leak_mode
 LEAK_OUT := results/bench_leak.txt
-BENCH_MEM_ARGS ?= mem workloads/gen_seed42_W1.txt W1 main /tmp/bench_mem_leak.csv
+BENCH_MEM_ARGS ?= mem workloads/W1_10000.txt W1 main /tmp/bench_mem_leak.csv
 
 ifeq ($(UNAME_S),Darwin)
 LEAK_TOOL_MAC ?= leaks --atExit --
@@ -80,7 +80,7 @@ swap-leak-flags:
 	fi
 	@echo "Swapped leak check mode to: $$(cat $(LEAK_STATE))"
 
-bench-leak: all
+bench-leak: workloads
 	@mkdir -p results
 	@mode="$${LEAK_MODE:-$$(cat $(LEAK_STATE) 2>/dev/null || true)}"; \
 	if [ -z "$$mode" ]; then \
