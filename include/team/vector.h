@@ -66,15 +66,9 @@ namespace CSEN79_StockBook_team7
         const value_type* begin() const noexcept;
         value_type* end() noexcept;
         const value_type* end() const noexcept;
-
+// COUNTER
         const kit::Counters& stats() const noexcept { return stats_; }
         void reset_stats() noexcept { stats_.reset(); }
-
-// COUNTER
-        const kit::Counters& stats() const 
-            { return stats_; }
-        void reset_stats() 
-            { stats_.reset(); }
 
     private:
         value_type* element_array; // Pointer to dynamic array of value_type objects
