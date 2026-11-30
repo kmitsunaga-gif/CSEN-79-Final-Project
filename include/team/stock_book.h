@@ -141,11 +141,16 @@ struct stock_book
     template <class T> static kit::Counters statsOf(const T&, long) { return kit::Counters{}; }
     template <class T> static auto resetOf(T& t, int) -> decltype(t.reset_stats(), void()) { t.reset_stats(); }
     template <class T> static void resetOf(T&, long) {}
+    template <class L> static auto listStats(int) -> decltype(L::stats(), kit::Counters{}) { return L::stats(); }
+    template <class L> static kit::Counters listStats(long) { return kit::Counters{}; }
+    template <class L> static auto listReset(int) -> decltype(L::reset_stats(), void()) { L::reset_stats(); }
+    template <class L> static void listReset(long) {}
 
     kit::Counters totalStats() const {
         kit::Counters t;
         t += statsOf(buyBook, 0);  t += statsOf(sellBook, 0);
         t += statsOf(idOrderMap, 0); t += statsOf(userHistoryMap, 0);
+        t += listStats<OrderList>(0);
         return t;
     }
     void resetStats() { 
@@ -153,12 +158,14 @@ struct stock_book
         resetOf(sellBook,0); 
         resetOf(idOrderMap,0); 
         resetOf(userHistoryMap,0); 
+        listReset<OrderList>(0);
     }
     void statsPrint(std::ostream& os) const {
     statsOf(buyBook, 0).print(os, "STATS buy_levels");
     statsOf(sellBook, 0).print(os, "STATS sell_levels");
     statsOf(idOrderMap, 0).print(os, "STATS id_index");
     statsOf(userHistoryMap, 0).print(os, "STATS histories");
+    listStats<OrderList>(0).print(os, "STATS order_lists");
 }
     // END NEW
 
