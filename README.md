@@ -1,123 +1,145 @@
-SKELETON:
+# Stock Exchange Order Book — CSEN 79 Project 1, Team 7
 
-Project Overview: What problem the app solves (e.g., order book or alerts), which workloads/formats it supports, and a high-level summary of your approach.
+Isha Goyalia · Joseph Gutierrez · Kimi Mitsunaga · Nuo Chen
 
-Data Structures & File Layout: Where your custom headers, application code, and unit tests live, plus a quick note on why each structure was chosen (and what counters it tracks).   
+A command-line order book for one stock. People send buy and sell orders; the program matches
+them by **best price first, then oldest order first**, keeps any leftover on the book, and lets
+any resting order be cancelled by its ID.
 
-Building & Running Tests: Commands for the standard build, build-asan (AddressSanitizer/UBSan), build-fast (COUNTERS=OFF), and running ./build/tests.   
+The core data structures are **built by hand** (an AVL tree, a doubly linked list, and a
+dynamic array). A command-line flag swaps them for other structures so we can compare speed.
 
-Running the App & Checking Output: How to run ./build/app (including flags like --quiet if you added any), verify against samples/ and docs/OUTPUT_FORMAT.md, and reproduce workloads with gen_orderbook / gen_alerts and explicit seeds.   
-
-
-Benchmarks & Results: How results.csv is generated (build configuration, run count, seeds/workloads) and 2–4 bullet points highlighting the main performance/operation-count insights.   
-
-
-
-
-# Team project starter kit
-
-This kit sets up the build, testing, timing, and test data, so you can spend the week on
-your design. It contains no data structures and no application code. Choosing and building
-those is the assignment.
-
-## What's here
-
-| Path | What it is |
-| --- | --- |
-| `CMakeLists.txt` | Builds your app, your tests, and the workload generators |
-| `include/kit/counters.h` | `kit::Counters` and the `KIT_COUNT` macros for operation counts |
-| `include/kit/bench.h` | `kit::median_ns` for timing, `kit::read_lines` for loading input, `kit::CsvWriter` for results |
-| `tests/` | doctest runner plus tests for the kit, which show the testing style to use |
-| `tools/` | `gen_orderbook` and `gen_alerts`, the seeded workload generators (W1 to W3) |
-| `samples/` | A demo script and its exact expected output for each project |
-| `docs/OUTPUT_FORMAT.md` | The exact command and output format your app must follow |
-| `src/` | Your application goes here, starting with `src/main.cpp` |
-| `third_party/doctest/` | The doctest single-header test framework (MIT license) |
-
-Put each of your data structures in its own header under `include/`, for example
-`include/team/my_structure.h`, so both the app and the tests can include it.
+---
 
 ## Build
 
-You need a C++17 compiler and CMake 3.16 or later.
+Needs a C++17 compiler and CMake. From the project folder:
 
 ```
-cmake -S . -B build              # optimized Release build, counters on
-cmake --build build -j
-./build/tests                    # run unit tests
+make
 ```
 
-Other builds:
+This builds `build/app` (the order book), `build/tests` (the unit tests), `build/bench`
+(the benchmarks), and `build/gen_orderbook` (makes test workloads).
+
+---
+
+## Run
 
 ```
-cmake -S . -B build-asan -DSANITIZE=ON      # AddressSanitizer + UBSan, for the leak check
-cmake -S . -B build-fast -DCOUNTERS=OFF     # counters compiled away, for pure timings
+./build/app samples/p1_demo.txt          # run the commands in a file
+./build/app < samples/p1_demo.txt        # same, from standard input
+./build/app                              # type commands yourself (Ctrl+D to stop)
 ```
 
-Hand in the output of `./build-asan/tests` and a run of your app under `build-asan`
-showing no errors.
+### Flags
 
-## Generate workloads
+| Flag | What it does |
+| --- | --- |
+| `--impl=main` | **Default.** Our hand-built structures |
+| `--impl=alt` | STL versions (`std::map`, `std::list`, `std::vector`) |
+| `--impl=bst` | Like `main`, but the price tree has balancing turned off |
+| `--impl=hash` | Like `main`, but orders are found by ID with a hash map (`std::unordered_map`) |
+| `--quiet` | Print only `STATS` lines (for timing) |
+
+Example: `./build/app --quiet --impl=bst workload.txt`
+
+All four `--impl` options give **exactly the same output**. Only the speed and the counters change.
+
+### Commands
+
+| Command | Example | Output |
+| --- | --- | --- |
+| `BUY <user> <id> <qty> <price>` | `BUY ann 1 100 50.25` | `TRADE` lines, then `REST` if anything is left |
+| `SELL <user> <id> <qty> <price>` | `SELL bob 2 50 50.00` | same as BUY |
+| `MARKET BUY\|SELL <user> <id> <qty>` | `MARKET SELL cy 3 80` | `TRADE` lines, then `UNFILLED` if the book ran out |
+| `CANCEL <id>` | `CANCEL 1` | `CANCELLED <id> <qty left>` or `ERROR unknown order <id>` |
+| `BOOK [depth]` | `BOOK 3` | best asks, then best bids, then `END` (default depth 5) |
+| `HISTORY <user> [n]` | `HISTORY ann` | that user's events, then `END` |
+| `STATS` | `STATS` | operation counters for each structure |
+
+Lines starting with `#` and blank lines are skipped. Bad input prints `ERROR bad command` or
+`ERROR unknown command`. The exact format is in `docs/OUTPUT_FORMAT.md`.
+
+---
+
+## How it works
+
+| Job | Structure | Why |
+| --- | --- | --- |
+| Price levels (buy side, sell side) | **AVL tree** (`AvlMap`) | Best price is always first; stays balanced, so every search is O(log n) |
+| Orders at one price | **Doubly linked list** | Oldest order is at the front (first in, first out) |
+| Find an order by ID (for CANCEL) | **AVL tree** from ID to the order's spot in its list | Cancel finds the order in O(log n) and removes it in **O(1)** |
+| Each user's history | **Dynamic array** (`vector`) | Events are only ever added at the end |
+
+Prices are stored as whole cents (`50.25` → `5025`), so there are no rounding errors.
+Each structure has a Design Decision Record in `docs/`.
+
+---
+
+## Test
 
 ```
-./build/gen_orderbook --workload W1 --n 100000 --seed 42 > w1_100k.txt
-./build/gen_alerts    --workload W2 --subs 100000 --events 10000 --seed 42 > w2.txt
+make test                     # 240 unit tests (every structure + every matching rule)
+sh tests/run_app_tests.sh     # runs tests/scripts/*.txt and compares with the expected output
+make sample                   # compares with the professor's sample output
 ```
 
-The same options and seed always produce the same file on any machine. Record the seeds
-you used in your report. The options and their defaults are listed at the top of each
-generator's source file in `tools/`.
-
-## Check correctness
+**Memory check** (no leaks or memory errors):
 
 ```
-./build/app < samples/p1_demo.txt | grep -v '^STATS' | diff - samples/p1_demo.expected.txt
+sh tests/run_sanitizers.sh    # AddressSanitizer (Mac or Linux)
+sh tests/run_valgrind.sh      # Valgrind (Linux machines without AddressSanitizer)
 ```
 
-No output means your app matches. The instructor will run hidden scripts the same way, so
-follow `docs/OUTPUT_FORMAT.md` exactly.
+The clean results are saved in `logs/`.
 
-## Count and time
+---
 
-Give each hand-built structure a `kit::Counters` member and bump it where the work happens:
+## Benchmarks
 
-```cpp
-#include "kit/counters.h"
-
-class MyStructure {
-public:
-    const kit::Counters& stats() const { return stats_; }
-    void reset_stats() { stats_.reset(); }
-    // ...
-private:
-    kit::Counters stats_;
-};
-
-// inside a method:
-KIT_COUNT(stats_, comparisons);
-KIT_COUNT_N(stats_, visits, 1);
-KIT_COUNT_EXTRA(stats_, "resizes");   // anything specific to your structure
+```
+sh bench/make_workloads.sh    # makes the W1, W2, W3 workloads (seed 42)
+sh bench/run_benchmarks.sh    # runs every benchmark and draws the plots (a few minutes)
 ```
 
-Time a whole replay and append one CSV row per measurement:
+| Workload | What it is |
+| --- | --- |
+| W1 | Realistic: prices stay near a middle price, with some cancels |
+| W2 | Prices only rise — the worst case for an unbalanced tree |
+| W3 | Many cancels |
 
-```cpp
-#include "kit/bench.h"
+Each is generated at 1,000 · 10,000 · 100,000 · 1,000,000 commands, always with **seed 42**,
+so anyone can rebuild the exact same files. The workload files are not in the repo (they are
+large); `results/workloads.csv` lists each one with a checksum.
 
-auto lines = kit::read_lines("w1_100k.txt");      // load BEFORE timing
-kit::Counters total;
-const int runs = 5;
-double ns = kit::median_ns(runs,
-    [&] { /* untimed: build a fresh app in --quiet mode */ },
-    [&] { /* timed: feed every line to the app */ },
-    [&] { /* untimed: add the app's counters into total */ });
-// total holds counters summed over the runs; store one run's worth.
-kit::Counters per_run;
-per_run.comparisons = total.comparisons / runs;
-// ... same for the other fields you use
-kit::CsvWriter csv("results.csv");
-csv.row({"team7", "orderbook", "W1", "main", lines.size(), "replay", runs, ns, per_run});
+Results go in `results/` (CSV files) and `results/plots/` (the M1–M5 plots). Plots need
+matplotlib; on a Mac, install it in a virtual environment:
+
+```
+python3 -m venv .venv && source .venv/bin/activate && python -m pip install matplotlib
 ```
 
-Every row records the build flags, so a debug-build timing is easy to spot. Plot from
-`results.csv` with any tool you like.
+---
+
+## Demo
+
+```
+bash demo/run_demo.sh         # the in-class demo: press Enter to go step by step
+bash demo/run_lab.sh          # the second live swap (main vs hash), for lab
+```
+
+---
+
+## Folders
+
+| Folder | Contents |
+| --- | --- |
+| `include/team/` | our code: the data structures, the order book, and command handling |
+| `src/main.cpp` | reads the flags and starts the app |
+| `tests/` | unit tests, app test scripts, and the memory-check scripts |
+| `bench/` | benchmark program and scripts |
+| `results/` | benchmark data and plots |
+| `logs/` | memory-check output |
+| `docs/` | output format, DDRs, roles, and schedule |
+| `demo/` | the demo script and how to run it |
