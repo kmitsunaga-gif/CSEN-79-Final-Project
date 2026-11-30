@@ -3,6 +3,8 @@
 #include <iterator>
 #include <list>
 #include <string>
+#include <forward_list>
+#include <vector>
 
 #include "doubly_linked_list.h"
 #include "kit/bench.h"     // Benchmark helpers (median_ns, CsvWriter, BenchRow)
@@ -191,6 +193,180 @@ struct RunTraverseCustom {
     }
 };
 
+// Helper to populate std::vector outside timed window
+void fill_vec(std::vector<int>& v, std::uint64_t count) {
+    v.clear();
+    v.reserve(count);
+    for (std::uint64_t i = 0; i < count; ++i) {
+        v.push_back(static_cast<int>(i));
+    }
+}
+
+// Helper to populate std::forward_list in order (0 .. count-1) outside timed window
+void fill_fwd(std::forward_list<int>& fl, std::uint64_t count) {
+    fl.clear();
+    auto before = fl.before_begin();
+    for (std::uint64_t i = 0; i < count; ++i) {
+        before = fl.insert_after(before, static_cast<int>(i));
+    }
+}
+
+// ---------- std::vector functors ----------
+
+struct ResetPushVec {
+    std::vector<int>& v;
+    void operator()() const {
+        v.clear();
+        v.shrink_to_fit(); // Forces reallocation growth (amortized O(1)) each run
+    }
+};
+
+struct RunPushVec {
+    std::vector<int>& v;
+    std::uint64_t count;
+    void operator()() const {
+        for (std::uint64_t i = 0; i < count; ++i) {
+            v.push_back(static_cast<int>(i));
+        }
+    }
+};
+
+struct ResetPopFrontVec {
+    std::vector<int>& v;
+    std::uint64_t count;
+    void operator()() const { fill_vec(v, count); }
+};
+
+struct RunPopFrontVec {
+    std::vector<int>& v;
+    void operator()() const {
+        while (!v.empty()) {
+            v.erase(v.begin()); // O(K) shift per removal
+        }
+    }
+};
+
+struct ResetEraseVec {
+    std::vector<int>& v;
+    std::uint64_t count;
+    void operator()() const { fill_vec(v, count); }
+};
+
+struct RunEraseVec {
+    std::vector<int>& v;
+    void operator()() const {
+        auto it = v.begin();
+        while (it != v.end()) {
+            it = v.erase(it); // O(K) shift + returns valid next iterator
+        }
+    }
+};
+
+struct ResetTraverseVec {
+    std::vector<int>& v;
+    std::uint64_t count;
+    void operator()() const {
+        if (v.size() != count) fill_vec(v, count);
+    }
+};
+
+struct RunTraverseVec {
+    const std::vector<int>& v;
+    volatile std::uint64_t& sink;
+    void operator()() const {
+        std::uint64_t acc = 0;
+        for (auto it = v.begin(); it != v.end(); ++it) {
+            acc += static_cast<std::uint64_t>(*it);
+        }
+        if (!v.empty()) {
+            auto it = v.end();
+            do {
+                --it;
+                acc += static_cast<std::uint64_t>(*it);
+            } while (it != v.begin());
+        }
+        sink = acc;
+    }
+};
+
+// ---------- std::forward_list functors ----------
+
+struct ResetPushFwd {
+    std::forward_list<int>& fl;
+    void operator()() const { fl.clear(); }
+};
+
+// Uses insert_after(tail) to mirror TailForwardList::push_back in O(1)
+struct RunPushFwd {
+    std::forward_list<int>& fl;
+    std::uint64_t count;
+    void operator()() const {
+        auto tail = fl.before_begin();
+        for (std::uint64_t i = 0; i < count; ++i) {
+            tail = fl.insert_after(tail, static_cast<int>(i));
+        }
+    }
+};
+
+struct ResetPopFrontFwd {
+    std::forward_list<int>& fl;
+    std::uint64_t count;
+    void operator()() const { fill_fwd(fl, count); }
+};
+
+struct RunPopFrontFwd {
+    std::forward_list<int>& fl;
+    void operator()() const {
+        while (!fl.empty()) {
+            fl.pop_front(); // O(1)
+        }
+    }
+};
+
+// Mirrors singly_linked_list erase(it): must find predecessor from before_begin() -> O(K)
+struct ResetEraseFwd {
+    std::forward_list<int>& fl;
+    std::uint64_t count;
+    void operator()() const { fill_fwd(fl, count); }
+};
+
+struct RunEraseFwd {
+    std::forward_list<int>& fl;
+    void operator()() const {
+        while (!fl.empty()) {
+            auto target = fl.begin(); // Target node to cancel
+            auto prev = fl.before_begin();
+            while (std::next(prev) != target) {
+                ++prev; // Predecessor scan
+            }
+            fl.erase_after(prev);
+        }
+    }
+};
+
+struct ResetTraverseFwd {
+    std::forward_list<int>& fl;
+    std::uint64_t count;
+    void operator()() const {
+        if (fl.empty()) fill_fwd(fl, count);
+    }
+};
+
+// Forward-only scan (forward_list has no -- operator; runs 2 forward passes to match 2*N visits)
+struct RunTraverseFwd {
+    const std::forward_list<int>& fl;
+    volatile std::uint64_t& sink;
+    void operator()() const {
+        std::uint64_t acc = 0;
+        for (int pass = 0; pass < 2; ++pass) {
+            for (auto it = fl.begin(); it != fl.end(); ++it) {
+                acc += static_cast<std::uint64_t>(*it);
+            }
+        }
+        sink = acc;
+    }
+};
+
 }  // namespace
 
 int main() {
@@ -216,6 +392,21 @@ int main() {
             writer.row(kit::BenchRow{
                 "team7", "dll_cmp", "push_back_seq", "custom_doubly_linked_list",
                 n, "push_back", runs, custom_ns, CustomList::stats()});
+
+            
+            std::vector<int> vec;
+            double vec_ns = kit::median_ns(
+                runs, ResetPushVec{vec}, RunPushVec{vec, n});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "push_back_seq", "std_vector",
+                n, "push_back", runs, vec_ns, kit::Counters{}});
+
+            std::forward_list<int> fwd;
+            double fwd_ns = kit::median_ns(
+                runs, ResetPushFwd{fwd}, RunPushFwd{fwd, n});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "push_back_seq", "std_forward_list",
+                n, "push_back", runs, fwd_ns, kit::Counters{}});
         }
 
         // ---- pop_front ----
@@ -233,6 +424,23 @@ int main() {
             writer.row(kit::BenchRow{
                 "team7", "dll_cmp", "pop_front_drain", "custom_doubly_linked_list",
                 n, "pop_front", runs, custom_ns, CustomList::stats()});
+
+
+            if (n <= 10000ULL) { // Guard against O(N^2) shift runtime at N >= 100,000
+                std::vector<int> vec;
+                double vec_ns = kit::median_ns(
+                    runs, ResetPopFrontVec{vec, n}, RunPopFrontVec{vec});
+                writer.row(kit::BenchRow{
+                    "team7", "dll_cmp", "pop_front_drain", "std_vector",
+                    n, "pop_front", runs, vec_ns, kit::Counters{}});
+            }
+
+            std::forward_list<int> fwd;
+            double fwd_ns = kit::median_ns(
+                runs, ResetPopFrontFwd{fwd, n}, RunPopFrontFwd{fwd});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "pop_front_drain", "std_forward_list",
+                n, "pop_front", runs, fwd_ns, kit::Counters{}});
         }
 
         // ---- erase(iterator) ----
@@ -250,6 +458,22 @@ int main() {
             writer.row(kit::BenchRow{
                 "team7", "dll_cmp", "erase_iter_seq", "custom_doubly_linked_list",
                 n, "erase", runs, custom_ns, CustomList::stats()});
+
+            if (n <= 10000ULL) { // Guard against O(N^2) shift runtime at N >= 100,000
+                std::vector<int> vec;
+                double vec_ns = kit::median_ns(
+                    runs, ResetEraseVec{vec, n}, RunEraseVec{vec});
+                writer.row(kit::BenchRow{
+                    "team7", "dll_cmp", "erase_iter_seq", "std_vector",
+                    n, "erase", runs, vec_ns, kit::Counters{}});
+            }
+
+            std::forward_list<int> fwd;
+            double fwd_ns = kit::median_ns(
+                runs, ResetEraseFwd{fwd, n}, RunEraseFwd{fwd});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "erase_iter_seq", "std_forward_list",
+                n, "erase", runs, fwd_ns, kit::Counters{}});
         }
 
         // ---- iterator traversal (forward ++ and reverse --) ----
@@ -267,6 +491,20 @@ int main() {
             writer.row(kit::BenchRow{
                 "team7", "dll_cmp", "iter_bidi_traverse", "custom_doubly_linked_list",
                 n, "iterator_traversal", runs, custom_ns, CustomList::stats()});
+
+            std::vector<int> vec;
+            double vec_ns = kit::median_ns(
+                runs, ResetTraverseVec{vec, n}, RunTraverseVec{vec, sink});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "iter_bidi_traverse", "std_vector",
+                n, "iterator_traversal", runs, vec_ns, kit::Counters{}});
+
+            std::forward_list<int> fwd;
+            double fwd_ns = kit::median_ns(
+                runs, ResetTraverseFwd{fwd, n}, RunTraverseFwd{fwd, sink});
+            writer.row(kit::BenchRow{
+                "team7", "dll_cmp", "iter_bidi_traverse", "std_forward_list",
+                n, "iterator_traversal", runs, fwd_ns, kit::Counters{}});
         }
     }
 
