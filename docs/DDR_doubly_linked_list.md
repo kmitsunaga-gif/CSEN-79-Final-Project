@@ -1,4 +1,6 @@
 # Design Decision Record: `doubly_linked_list<T>` (Price-Level FIFO List)
+Implemented by: Emily Chen / Nuo Chen
+
 *Used in `stock_book.h` as `OrderList = doubly_linked_list<Order*>`*
 
 ## 1. Requirement
