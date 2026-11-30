@@ -332,9 +332,14 @@ struct ResetEraseFwd {
 
 struct RunEraseFwd {
     std::forward_list<int>& fl;
+    std::uint64_t count = 0;
     void operator()() const {
-        while (!fl.empty()) {
-            auto target = fl.begin(); // Only the target iterator is known
+        for (std::uint64_t rem = count; rem > 0; --rem) {
+            // Pick a target iterator (e.g., midpoint) knowing ONLY `target`, not `prev`
+            auto target = fl.begin();
+            std::advance(target, rem / 2);
+
+            // Walk from before_begin() to find the node immediately preceding `target`
             auto prev = fl.before_begin();
             while (std::next(prev) != target) {
                 ++prev;
@@ -468,12 +473,14 @@ int main() {
                     n, "erase", runs, vec_ns, kit::Counters{}});
             }
 
-            std::forward_list<int> fwd;
-            double fwd_ns = kit::median_ns(
-                runs, ResetEraseFwd{fwd, n}, RunEraseFwd{fwd});
-            writer.row(kit::BenchRow{
-                "team7", "dll_cmp", "erase_iter_seq", "std_forward_list",
-                n, "erase", runs, fwd_ns, kit::Counters{}});
+            if (n <= 10000ULL) { // Guard against O(K) predecessor-scan runtime at N >= 100,000, or else it takes too long
+                std::forward_list<int> fwd;
+                double fwd_ns = kit::median_ns(
+                    runs, ResetEraseFwd{fwd, n}, RunEraseFwd{fwd, n});
+                writer.row(kit::BenchRow{
+                    "team7", "dll_cmp", "erase_iter_seq", "std_forward_list",
+                    n, "erase", runs, fwd_ns, kit::Counters{}});
+            }
         }
 
         // ---- iterator traversal (forward ++ and reverse --) ----
