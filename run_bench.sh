@@ -26,6 +26,9 @@ M1_WORKLOAD="${2:-W1}"
 M1_CSV="results/m1_stats.csv"
 M2_CSV="results/m2_replay.csv"
 M2_FAST_CSV="results/m2_replay_fast.csv"
+M4_FILE="${M4_FILE:-workloads/W4_100000.txt}"
+M4_CSV="results/m4_worst.csv"
+M5_CSV="results/m5_memory.csv"
 
 WORKLOADS="W1 W2 W3"
 SIZES="1000 10000 100000 1000000"
@@ -49,7 +52,7 @@ for impl in $IMPLS; do
     "$BENCH_COUNTER" m1 "$M1_FILE" "$M1_WORKLOAD" "$impl" "$M1_CSV"
 done
 
-# 2. M2: scaling replay timings + counters across W1-W3 and sizes 1000..1000000
+# 2a. M2: scaling replay timings + counters across W1-W3 and sizes 1000..1000000
 rm -f "$M2_CSV"
 for w in $WORKLOADS; do
     for n in $SIZES; do
@@ -60,6 +63,21 @@ for w in $WORKLOADS; do
         fi
         for impl in $IMPLS; do
             "$BENCH_COUNTER" time "$file" "$w" "$impl" "$M2_CSV"
+        done
+    done
+done
+
+# 2b. M5: live heap memory per stored order across W1-W3 and sizes 1000..1000000
+rm -f "$M5_CSV"
+for w in $WORKLOADS; do
+    for n in $SIZES; do
+        file="workloads/${w}_${n}.txt"
+        if [ ! -f "$file" ]; then
+            echo "error: missing workload '$file'; run 'sh bench/make_workloads.sh' first" >&2
+            exit 1
+        fi
+        for impl in $IMPLS; do
+            "$BENCH_COUNTER" mem "$file" "$w" "$impl" "$M5_CSV"
         done
     done
 done
@@ -77,7 +95,16 @@ if [ -x "$BENCH_FAST" ]; then
     done
 fi
 
-echo "Wrote $M1_CSV and $M2_CSV"
+# 4. Optional M4: custom worst-case workload if generated
+if [ -f "$M4_FILE" ]; then
+    rm -f "$M4_CSV"
+    for impl in $IMPLS; do
+        "$BENCH_COUNTER" time "$M4_FILE" "W4" "$impl" "$M4_CSV"
+    done
+    echo "Wrote $M4_CSV"
+fi
+
+echo "Wrote $M1_CSV, $M2_CSV, and $M5_CSV"
 if [ -x "$BENCH_FAST" ]; then
     echo "Wrote $M2_FAST_CSV"
 fi
@@ -90,3 +117,4 @@ sh bench/run_bench.sh
 ```[cite: 4, 6]
 
 *Verification:* It finishes with exit code `0`, prints `Wrote results/m1_stats.csv and results/m2_replay.csv`, and populates `results/m1_stats.csv` and `results/m2_replay.csv` (49 lines in `results/m2_replay.csv`)[cite: 4, 6, 7].
+

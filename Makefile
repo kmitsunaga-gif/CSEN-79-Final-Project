@@ -33,3 +33,12 @@ fast:
 
 clean:
 	rm -rf build build-asan build-fast
+
+workloads: all
+	sh bench/make_workloads.sh
+
+bench: workloads
+	sh bench/run_bench.sh
+
+clean-workloads:
+	sh bench/make_workloads.sh clean
