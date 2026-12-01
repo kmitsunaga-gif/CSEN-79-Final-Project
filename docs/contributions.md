@@ -1,6 +1,7 @@
-Kimi
+# Kimi
+## Bench Lead
 
-  I took care of the handmade vector data structure, the bench.h file, etc blah blah placeholder words
+I took care of the handmade vector data structure, workload generator, timing harness, implementing the bench.cpp file , generating the data, generating the plots from the data, made practice questions, create presentation slides, timeline management, took care of the metrics, and slayed the Loch Ness monster. Originally the goal was to implement a Queue for the history logs of recording the actions of each user. A queue data structure which I had coded in it's entirety, but when we saw that traversing it would be a pain, it was sadly put to the side and I focused on the vector's dynamic array functionality.
 
 # Joseph
 
