@@ -13,7 +13,7 @@ My contributions were the testcases, sanitizer tests, making the workloads, swap
 
 ## App Lead
 
-I authored the initial working implementation of main.cpp (handling command parsing from files or standard input), order.h (defining the order representation), and stock_book.h (implementing core book operations and connecting main.cpp with order.h). I also designed and refined the templated doubly_linked_list.h container used by the order book, and built bench_dll_csv.cpp to benchmark it against std::list and a tail-tracked std::forward_list, updating CMakeLists.txt, Makefile, and make_plots.py to support data collection and visualization.
+I authored the initial working implementation of main.cpp (handling command parsing from files or standard input), order.h (defining the order representation), and stock_book.h (implementing core book operations and connecting main.cpp with order.h). I also designed and refined the templated doubly_linked_list.h container used by the order book, and built bench_dll_csv.cpp to benchmark it against std::list and a tail-tracked std::forward_list, updating CMakeLists.txt, Makefile, and make_plots.py to support data collection and visualization. I also implemented a memory leak checker (using Valgrind for linux and Darwin for MacOS) to ensure all heap-allocated memory are properly freed without leaks or invalid accesses. 
 
 # Isha Goyalia
 
