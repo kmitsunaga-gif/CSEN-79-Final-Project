@@ -1,15 +1,15 @@
-# Kimi
+# Kimi Mitsunaga
 ## Bench Lead
 
 I took care of the handmade vector data structure, workload generator, timing harness, implementing the bench.cpp file , generating the data, generating the plots from the data, made practice questions, create presentation slides, timeline management, took care of the metrics, and slayed the Loch Ness monster. Originally the goal was to implement a Queue for the history logs of recording the actions of each user. A queue data structure which I had coded in it's entirety, but when we saw that traversing it would be a pain, it was sadly put to the side and I focused on the vector's dynamic array functionality.
 
-# Joseph
+# Joseph Gutierrez
 
 ## Quality Lead
 
 My contributions were the testcases, sanitizer tests, making the workloads, swap logic for the live swap, app tests, and the readme. The test cases that I created for the structures were: edge cases, one element, duplicates, removing the first, last and only element. I also made sure the AVl stays balanced, and the lists links are checked forwards and backwards after every change. For the Order Book I created tests such as if two sellers want to sell at the same time, and to test that trades happen at the resting price. For the program as a whole it was tested against a stress test of 20k random commands against a simple model. I also wrote the shell script that generates every benchmark workload from a fixed seed (42) and records each file with its checksum, so all of our measurements can be reproduced. I then also wrote the readme which lays out the strucutre our our project and what it includes.
 
-# Emily
+# Nuo Chen - Emily 
 
 ## App Lead
 
